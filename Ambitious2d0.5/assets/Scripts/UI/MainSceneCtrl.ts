@@ -111,6 +111,10 @@ export class MainSceneCtrl extends Component {
     // ==================== 按钮回调 ====================
 
     public onBtnGoShopClick() {
+        if (!GameState.instance.currentStore) {
+            console.warn('No current store is available.');
+            return;
+        }
         this.switchToStoreHUD();
     }
 

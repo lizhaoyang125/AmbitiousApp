@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, Label, Button, instantiate, Prefab, UITransform, Sprite, Color, Toggle, ToggleContainer } from 'cc';
+import { _decorator, Component, Node, Label, Button, instantiate, Prefab, UITransform, Sprite, Color, Toggle, ToggleContainer, EditBox } from 'cc';
 import { GameState } from '../Game/GameState';
 import {
     STORE_TYPE_CONFIG,
@@ -47,6 +47,12 @@ export class NewStorePanelCtrl extends Component {
     @property(Node)
     step4Confirm: Node = null;
 
+    @property(Node)
+    step2Name: Node = null;
+
+    @property(EditBox)
+    nameEditBox: EditBox = null;
+
     @property(Label)
     confirmInfoLabel: Label = null;
 
@@ -73,8 +79,21 @@ export class NewStorePanelCtrl extends Component {
     // ==================== 生命周期 ====================
 
     start() {
+        // 绑定 EditBox 事件
+        if (this.nameEditBox) {
+            this.nameEditBox.node.on(EditBox.EventType.TEXT_CHANGED, this.onNameChanged, this);
+            this.nameEditBox.node.on(EditBox.EventType.EDITING_RETURN, this.onNameReturn, this);
+        }
+
         this.showStep(1);
         this.updateActionButtons();
+    }
+
+    onDestroy() {
+        if (this.nameEditBox) {
+            this.nameEditBox.node.off(EditBox.EventType.TEXT_CHANGED, this.onNameChanged, this);
+            this.nameEditBox.node.off(EditBox.EventType.EDITING_RETURN, this.onNameReturn, this);
+        }
     }
 
     // ==================== 公开方法 ====================
@@ -107,10 +126,35 @@ export class NewStorePanelCtrl extends Component {
     }
 
     public onBtnNextClick() {
-        if (this._currentStep < 4) {
+        if (this._currentStep < 5) {
+            // 第2步时，捕获输入的名称再前进
+            if (this._currentStep === 2) {
+                this._storeName = this.nameEditBox ? this.nameEditBox.string.trim() : '';
+            }
             this.showStep(this._currentStep + 1);
         } else {
+            // 最后一步，确保有名称
+            if (this.nameEditBox && this._storeName.length === 0) {
+                this._storeName = this.nameEditBox.string.trim();
+            }
             this.confirmNewStore();
+        }
+    }
+
+    // ==================== EditBox 事件 ====================
+
+    private onNameChanged() {
+        this.updateActionButtons();
+    }
+
+    private onNameReturn() {
+        // 在第2步按回车时，如果有名称则自动前进
+        if (this._currentStep === 2) {
+            const name = this.nameEditBox ? this.nameEditBox.string.trim() : '';
+            if (name.length > 0) {
+                this._storeName = name;
+                this.showStep(3);
+            }
         }
     }
 
@@ -124,7 +168,10 @@ export class NewStorePanelCtrl extends Component {
         this._selectedType = null;
         this._selectedArea = null;
         this._selectedLocation = null;
-        this._storeName = `新店_${Date.now()}`;
+        this._storeName = '';
+        if (this.nameEditBox) {
+            this.nameEditBox.string = '';
+        }
         this.showStep(1);
     }
 
@@ -136,6 +183,7 @@ export class NewStorePanelCtrl extends Component {
 
         // 隐藏所有步骤和标题
         this.setStepVisible(this.step1Type, false);
+        this.setStepVisible(this.step2Name, false);
         this.setStepVisible(this.step2Area, false);
         this.setStepVisible(this.step3Location, false);
         this.setStepVisible(this.step4Confirm, false);
@@ -147,14 +195,21 @@ export class NewStorePanelCtrl extends Component {
                 this.renderTypeOptions();
                 break;
             case 2:
+                this.setStepVisible(this.step2Name, true);
+                // 自动填入默认名称
+                if (this.nameEditBox && this.nameEditBox.string.trim().length === 0) {
+                    this.nameEditBox.string = `新店_${Date.now()}`;
+                }
+                break;
+            case 3:
                 this.setStepVisible(this.step2Area, true);
                 this.renderAreaOptions();
                 break;
-            case 3:
+            case 4:
                 this.setStepVisible(this.step3Location, true);
                 this.renderLocationOptions();
                 break;
-            case 4:
+            case 5:
                 this.setStepVisible(this.step4Confirm, true);
                 this.renderConfirmInfo();
                 break;
@@ -177,7 +232,7 @@ export class NewStorePanelCtrl extends Component {
      */
     private updateStepIndicator() {
         if (this.stepIndicatorLabel) {
-            this.stepIndicatorLabel.string = `步骤 ${this._currentStep}/4`;
+            this.stepIndicatorLabel.string = `步骤 ${this._currentStep}/5`;
         }
     }
 
@@ -193,15 +248,16 @@ export class NewStorePanelCtrl extends Component {
             let canNext = false;
             switch (this._currentStep) {
                 case 1: canNext = this._selectedType !== null; break;
-                case 2: canNext = this._selectedArea !== null; break;
-                case 3: canNext = this._selectedLocation !== null; break;
-                case 4: canNext = true; break;
+                case 2: canNext = this.nameEditBox && this.nameEditBox.string.trim().length > 0; break;
+                case 3: canNext = this._selectedArea !== null; break;
+                case 4: canNext = this._selectedLocation !== null; break;
+                case 5: canNext = true; break;
             }
             this.btnNext.interactable = canNext;
 
             const label = this.btnNext.getComponentInChildren(Label);
             if (label) {
-                label.string = this._currentStep === 4 ? '确认开店' : '下一步';
+                label.string = this._currentStep === 5 ? '确认开店' : '下一步';
             }
         }
     }
@@ -248,7 +304,7 @@ export class NewStorePanelCtrl extends Component {
 
         this.createOptionCards(grid, options, (id) => {
             this._selectedArea = id as StoreAreaType;
-            this.showStep(3);
+            this.showStep(4);
         });
     }
 
@@ -271,7 +327,7 @@ export class NewStorePanelCtrl extends Component {
 
         this.createOptionCards(grid, options, (id) => {
             this._selectedLocation = id as StoreLocationType;
-            this.showStep(4);
+            this.showStep(5);
         });
     }
 
@@ -281,6 +337,13 @@ export class NewStorePanelCtrl extends Component {
     private renderConfirmInfo() {
         if (!this.confirmInfoLabel || !this._selectedType || !this._selectedArea || !this._selectedLocation) {
             return;
+        }
+
+        // 确保存在店铺名称
+        if (!this._storeName || this._storeName.trim().length === 0) {
+            this._storeName = this.nameEditBox
+                ? this.nameEditBox.string.trim()
+                : `新店_${Date.now()}`;
         }
 
         const typeConfig = STORE_TYPE_CONFIG[this._selectedType];
@@ -353,6 +416,27 @@ export class NewStorePanelCtrl extends Component {
             todayProfit: 0,
             dailyProfitHistory: [],
             shelves: new Array(areaConfig.maxShelves).fill(null),
+            operating: {
+                status: 'closed',
+                openingHour: 8,
+                closingHour: 22,
+                currentCustomerCount: 0,
+                maxCustomerCount: 10,
+                suspendedReason: null,
+                lastOpenedDay: 0,
+                lastClosedDay: 0,
+            },
+            statistics: {
+                totalRevenue: 0,
+                totalExpense: 0,
+                totalProfit: 0,
+                totalItemsSold: 0,
+                totalCustomersServed: 0,
+                totalLostCustomers: 0,
+                stockoutCount: 0,
+                lastSettlementDay: 0,
+                todayTransactions: [],
+            },
         };
 
         // 添加到游戏状态
@@ -392,41 +476,41 @@ export class NewStorePanelCtrl extends Component {
         // 创建卡片根节点
         const card = new Node(`OptionCard_${data.id}`);
         const transform = card.addComponent(UITransform);
-        transform.setContentSize(240, 120);
+        transform.setContentSize(600, 180);
 
         // 背景
         const bg = new Node('Background');
-        bg.addComponent(UITransform).setContentSize(240, 120);
+        bg.addComponent(UITransform).setContentSize(600, 180);
         const bgSprite = bg.addComponent(Sprite);
         bgSprite.color = data.selected ? new Color(100, 200, 100, 255) : new Color(240, 240, 240, 255);
         card.addChild(bg);
 
         // 图标
         const icon = new Node('Icon');
-        icon.addComponent(UITransform).setContentSize(60, 60);
-        icon.setPosition(-80, 0);
+        icon.addComponent(UITransform).setContentSize(120, 120);
+        icon.setPosition(-220, 0);
         const iconLabel = icon.addComponent(Label);
         iconLabel.string = data.icon;
-        iconLabel.fontSize = 48;
+        iconLabel.fontSize = 80;
         card.addChild(icon);
 
         // 名称
         const name = new Node('Name');
-        name.addComponent(UITransform).setContentSize(140, 40);
-        name.setPosition(40, 20);
+        name.addComponent(UITransform).setContentSize(360, 60);
+        name.setPosition(80, 40);
         const nameLabel = name.addComponent(Label);
         nameLabel.string = data.name;
-        nameLabel.fontSize = 24;
+        nameLabel.fontSize = 44;
         nameLabel.horizontalAlign = Label.HorizontalAlign.LEFT;
         card.addChild(name);
 
         // 描述
         const desc = new Node('Desc');
-        desc.addComponent(UITransform).setContentSize(140, 40);
-        desc.setPosition(40, -20);
+        desc.addComponent(UITransform).setContentSize(360, 60);
+        desc.setPosition(80, -20);
         const descLabel = desc.addComponent(Label);
         descLabel.string = data.desc;
-        descLabel.fontSize = 16;
+        descLabel.fontSize = 30;
         descLabel.horizontalAlign = Label.HorizontalAlign.LEFT;
         card.addChild(desc);
 

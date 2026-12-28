@@ -1,21 +1,22 @@
 import { sys } from 'cc';
 import { GameState } from './GameState';
+import { ISaveData } from '../Data/DataInterfaces';
 
 /**
  * 存档管理器
  */
 export class SaveManager {
   private static readonly KEY = 'wmb_save_data';
+  private static readonly VERSION = '2.0.0';
 
   /**
    * 保存游戏
    */
   public static save(): void {
-    const state = GameState.instance.state;
-    const saveData = {
-      version: '1.0.0',
+    const saveData: ISaveData = {
+      version: this.VERSION,
       savedAt: Date.now(),
-      ...state,
+      state: GameState.instance.state,
     };
     try {
       sys.localStorage.setItem(this.KEY, JSON.stringify(saveData));

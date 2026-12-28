@@ -1,4 +1,4 @@
-import { _decorator, Component, Node, EditBox, Label, Button, director } from 'cc';
+import { _decorator, Component, Node, EditBox, Label, Button, director, EventMouse, UITransform, Size } from 'cc';
 import { GameState } from '../Game/GameState';
 import { SaveManager } from '../Game/SaveManager';
 import { drawRandomTraits, getTraitTemplate, ITraitTemplate } from '../Data/TalentConfig';
@@ -35,6 +35,8 @@ export class StartSceneCtrl extends Component {
 
     private _currentTraits: ITraitTemplate[] = [];
     private _selectedTrait: ITraitTemplate | null = null;
+    private readonly _buttonHoverHeightMultiplier = 1.12;
+    private _buttonOriginalSizes = new Map<Node, Size>();
 
     // ==================== 生命周期 ====================
 
@@ -53,15 +55,22 @@ export class StartSceneCtrl extends Component {
             this.nameEditBox.node.on(EditBox.EventType.EDITING_RETURN, this.onNameReturn, this);
         }
 
+        this.bindButtonHoverEffects();
+
         // 初始生成特性
         this.generateRandomTraits();
     }
 
     onDestroy() {
-        if (this.nameEditBox) {
-            this.nameEditBox.node.off(EditBox.EventType.TEXT_CHANGED, this.onNameChanged, this);
-            this.nameEditBox.node.off(EditBox.EventType.EDITING_RETURN, this.onNameReturn, this);
+        const editBoxNode = this.nameEditBox?.node;
+        if (editBoxNode) {
+            editBoxNode.off(EditBox.EventType.TEXT_CHANGED, this.onNameChanged, this);
+            editBoxNode.off(EditBox.EventType.EDITING_RETURN, this.onNameReturn, this);
         }
+
+        // 场景销毁会自动清理节点事件；此时节点的事件处理器可能已被释放，
+        // 不再调用 off()，只释放本组件持有的尺寸缓存。
+        this._buttonOriginalSizes.clear();
     }
 
     // ==================== 菜单按钮回调 ====================
@@ -171,6 +180,51 @@ export class StartSceneCtrl extends Component {
         }
     }
 
+    /** 为开始页按钮提供统一的悬停放大反馈。 */
+    private bindButtonHoverEffects() {
+        const buttons = [
+            this.menuPanel?.getChildByName('BtnNewGame'),
+            this.menuPanel?.getChildByName('BtnContinue'),
+            this.menuPanel?.getChildByName('BtnAchievement'),
+            this.menuPanel?.getChildByName('BtnSettings'),
+            this.menuPanel?.getChildByName('BtnQuit'),
+            this.playerInitPanel?.getChildByName('BtnRandomTrait'),
+            this.playerInitPanel?.getChildByName('BtnStartGame'),
+            this.playerInitPanel?.getChildByName('BtnBack'),
+        ].filter((button): button is Node => button !== null && button !== undefined);
+
+        buttons.forEach((buttonNode) => {
+            const uiTransform = buttonNode.getComponent(UITransform);
+            if (!uiTransform) return;
+
+            this._buttonOriginalSizes.set(buttonNode, uiTransform.contentSize.clone());
+            buttonNode.on(Node.EventType.MOUSE_ENTER, this.onButtonMouseEnter, this);
+            buttonNode.on(Node.EventType.MOUSE_LEAVE, this.onButtonMouseLeave, this);
+        });
+    }
+
+    private onButtonMouseEnter(event: EventMouse) {
+        const buttonNode = event.currentTarget as Node;
+        const button = buttonNode.getComponent(Button);
+        const uiTransform = buttonNode.getComponent(UITransform);
+        const originalSize = this._buttonOriginalSizes.get(buttonNode);
+        if (!button?.interactable || !uiTransform || !originalSize) return;
+
+        uiTransform.setContentSize(
+            originalSize.width,
+            originalSize.height * this._buttonHoverHeightMultiplier,
+        );
+    }
+
+    private onButtonMouseLeave(event: EventMouse) {
+        const buttonNode = event.currentTarget as Node;
+        const uiTransform = buttonNode.getComponent(UITransform);
+        const originalSize = this._buttonOriginalSizes.get(buttonNode);
+        if (uiTransform && originalSize) {
+            uiTransform.setContentSize(originalSize);
+        }
+    }
+
     // ==================== 私有方法 ====================
 
     /**
@@ -185,7 +239,9 @@ export class StartSceneCtrl extends Component {
         // 可以在这里加视觉提示，比如半透明
         const sprite = this.btnContinue.getComponent('cc.Sprite') as any;
         if (sprite) {
-            sprite.color = hasSave ? sprite.color.clone().setA(255) : sprite.color.clone().setA(128);
+            const color = sprite.color.clone();
+            color.a = hasSave ? 255 : 128;
+            sprite.color = color;
         }
     }
 
@@ -249,13 +305,8 @@ export class StartSceneCtrl extends Component {
         const player = gameState.player;
 
         // 重置玩家数据
-        player.name = playerName;
-        player.traits = [trait.id];
-        player.money = trait.effectType === 'money_add' ? trait.effectValue : 10000;
-        player.currentDay = 1;
-        player.currentWeek = 1;
-        player.currentWeekDay = 1;
-        player.totalEarnings = 0;
+        const initialMoney = trait.effectType === 'money_add' ? 10000 + trait.effectValue : 10000;
+        gameState.initializeNewGame(playerName, trait.id, initialMoney);
 
         // TODO: 应用特性效果（如初始资金、仓库容量等）
         console.log(`New game started: ${playerName}, trait: ${trait.name}`);
