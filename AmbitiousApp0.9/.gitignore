@@ -1,0 +1,6 @@
+# Keep the scene and component UUIDs stable across checkouts.
+!/assets/Shop.scene.meta
+!/assets/ShopVisual.ts.meta
+!/assets/ShopState.ts.meta
+!/assets/ShopGame.ts.meta
+!/assets/ShopUI.ts.meta

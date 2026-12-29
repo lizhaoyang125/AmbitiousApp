@@ -16,12 +16,37 @@ section{padding:50px 0;border-bottom:1px solid #cfd6c5}h2{font-size:clamp(24px,2
 @media(max-width:700px){header .wrap{flex-direction:column;align-items:flex-start;gap:12px;padding:16px 0 12px}nav{gap:0;width:100%;justify-content:space-between}.hero .wrap,.columns,.demo,.bottom{grid-template-columns:1fr}.art{max-width:460px;margin:auto}.hero .wrap{padding:27px 0 14px}.strip .wrap{grid-template-columns:1fr 1fr;gap:14px 0}.strip div div:nth-child(3){padding:0;border:0}section{padding:32px 0}.receipt{margin:0 18px 20px}.task{gap:6px;padding:14px;grid-template-columns:20px 40px 1fr}.task .detail{grid-column:2/4}.filters label{margin-left:0}.filters button{padding:4px 10px}#todo>.bar,footer .bar{align-items:flex-start;flex-direction:column;gap:6px}.progress{margin-bottom:10px}.hero .choices{margin-top:20px}.daycard{padding:18px}.eyebrow{font-size:12px}h1{font-size:clamp(28px,8.4vw,40px)}}
 @media print{body{font-size:11pt;background:white}*{print-color-adjust:exact}.wrap{width:100%}nav,.choices,.filters,footer a,.progress{display:none}.hero .wrap{grid-template-columns:1.2fr 1fr;padding:16px 0}section{padding:20px 0}.todoList [data-group][hidden]{display:block!important}.todoList .task[hidden]{display:grid!important}.todoList h3[hidden]{display:flex}.todoList{overflow:visible}.panel,.daycard,.demo,.task,h3{break-inside:avoid}h2,h3{break-after:avoid}.task{padding:8px}.days,.columns,.bottom{display:block}.daycard,.panel{margin:8px 0;padding:12px}.daycard .rule{padding-top:4px}#empty{display:none}}
 @media (max-width:700px){.strip .wrap{grid-template-columns:42% 58%}.strip strong{font-size:13px}h2{text-wrap:balance}}
+.art-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 12px}
+.art-tabs button{font-size:15px;padding:6px 16px}
+.art-view{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,1fr);background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden;break-inside:avoid}
+.art-view figure{display:grid;align-content:center;min-width:0;padding:20px;background-color:#e2e9d9;background-image:linear-gradient(#496e4210 1px,transparent 1px),linear-gradient(90deg,#496e4210 1px,transparent 1px);background-size:24px 24px}
+.art-view img{display:block;image-rendering:pixelated;width:100%;height:auto}
+.crop{aspect-ratio:2;overflow:hidden;width:100%}
+#inside .crop img{width:200%;transform:translateY(-25%)}
+#outside .crop img{width:133.33334%;transform:translateY(-12.5%)}
+#controls .crop img{width:254.16667%;transform:translate(-39.34426%,0)}
+#people .crop{display:grid;grid-template-columns:repeat(6,1fr);gap:2%;align-content:center}
+#faces .crop{display:grid;align-content:center;gap:8px}
+#faces .crop img{width:74%;margin:auto}
+.art-copy{padding:24px;align-self:center;min-width:0}
+.art-copy h3{margin:5px 0 9px;font-size:21px}
+.art-copy p,.art-notes{font-size:15px}
+.art-copy code{display:block;overflow-wrap:anywhere;color:var(--quiet);font:13px/1.5 var(--mono);margin:14px 0 6px}
+#design a{text-decoration:underline;text-underline-offset:3px;color:var(--pine);font-size:14px;font-weight:bold}
+.art-notes{margin-top:18px}
+.art-notes summary{cursor:pointer;color:var(--pine);font-weight:bold}
+.art-notes p{margin-top:8px}
+.holes{list-style:none;padding:0;margin:10px 0 0}.holes li{display:flex;align-items:baseline;gap:9px;font-size:15px;margin-top:8px}
+@media(max-width:920px){nav{gap:13px}.brand{font-size:15px}.art-copy{padding:18px}}
+@media(max-width:780px){nav{flex-wrap:wrap;gap:6px 14px}.art-view{grid-template-columns:1fr}.art-view figure{padding:12px}.art-tabs{gap:6px}.art-tabs button{font-size:14px;padding:6px 11px}header .wrap{align-items:flex-start;flex-direction:column;padding:12px 0;gap:10px}}
+@media(max-width:480px){nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px 15px}.art-tabs{justify-content:space-between}.art-tabs button{padding:6px 9px}}
+@media print{.art-view[hidden]{display:grid!important}.art-view{margin-top:10px}.art-tabs,.art-copy a{display:none}.art-view figure{padding:10px}.art-copy{padding:14px}}
 </style>
 </head>
 <body id="top">
 <header><div class="wrap">
 <a href="#top" class="brand"><svg width="29" height="26" viewBox="0 0 29 26" aria-hidden="true" shape-rendering="crispEdges"><path fill="#fff5d8" d="M3 3h23v21H3z"/><path fill="#df663d" d="M3 2h5v9H0V7h3zm9 0h5v9h-5zm9 0h5v5h3v4h-8z"/><path fill="#28493a" d="M6 14h9v6H6zm12 0h5v10h-5z"/></svg><span>AMBITIOUS APP <b>0.9</b></span></a>
-<nav aria-label="文档导航"><a href="#scope">重做范围</a><a href="#days">前三天</a><a href="#choice">补货试算</a><a href="#todo">开发待办</a><a href="#decisions">待确认</a></nav>
+<nav aria-label="文档导航"><a href="#scope">重做范围</a><a href="#design">美术方案</a><a href="#days">前三天</a><a href="#choice">补货试算</a><a href="#todo">开发待办</a><a href="#decisions">待确认</a></nav>
 </div></header>
 <main>
 <div class="hero"><div class="wrap">
@@ -52,11 +77,12 @@ section{padding:50px 0;border-bottom:1px solid #cfd6c5}h2{font-size:clamp(24px,2
 <path fill="#88a578" d="M63 155h24v3H63zm29 0h9v3h-9zm105 5h26v3h-26zm31 0h6v3h-6z"/>
 </svg></figure>
 </div></div>
-<div class="strip"><div class="wrap"><div><small>当前阶段</small><strong>新工程 · 玩法规划</strong></div><div><small>首轮建议规模</small><strong>1 家店 / 4 种货 / 1 类顾客</strong></div><div><small>首个验收点</small><strong>30 秒内卖出可乐</strong></div><div><small>开发环境</small><strong>Cocos Creator 3.8.8</strong></div></div></div>
+<div class="strip"><div class="wrap"><div><small>当前阶段</small><strong>首笔交易已跑通</strong></div><div><small>首轮试玩规模</small><strong>1 家店 / 4 种货 / 1 类顾客</strong></div><div><small>下一步</small><strong>A04 · 缺货与补货</strong></div><div><small>开发环境</small><strong>Cocos Creator 3.8.8</strong></div></div></div>
 <div class="wrap">
 <section id="scope">
-<div class="idx">01　/　重做范围</div><h2>从空工程开始，先让玩家看到店里的生意</h2>
-<p class="intro">0.9 独立开发。当前 assets 里只有 Main.scene 及其元数据，已通过 Funplay 读取编辑器与场景。以下经营功能均待开发。旧项目留档，脚本、场景、预制体和存档都不迁入。</p>
+<div class="idx">01　/　重做范围</div><h2>第一瓶可乐，从取货到收款</h2>
+<p class="intro">在 Cocos Creator 中预览 assets/Shop.scene，首位顾客会自动进店。取货时可乐从 6 瓶减到 5 瓶，到收银台付款后现金从 ¥1,000 增至 ¥1,005，毛利增加 ¥2。点货架看库存和价格，点收银台或小票看当日流水。</p>
+<p class="intro">四种商品各上架 6 件，后仓各存 12 件。顾客离店后点「下一位」继续卖可乐，卖空后停止。打开详情时顾客会等你，关闭后恢复原来的暂停状态。当前时钟固定在 08:00，重新预览会重置库存和账目。</p>
 <div class="columns">
 <article class="panel"><h3><span class="tag confirmed">已确认</span>全局沿用简约像素小店风格</h3>
 <p>深绿顶栏、奶油底、橙白雨棚、方格地面、木货架和像素人物。所有页面共用按钮与弹窗样式，先保证读得清、点得准，后期再细化美术。</p>
@@ -68,14 +94,52 @@ section{padding:50px 0;border-bottom:1px solid #cfd6c5}h2{font-size:clamp(24px,2
 </div>
 <p class="stamp">旧版评审里，主页入口多，玩家很难找到第一笔生意。货架、收银与日结也没有串起来。0.9 的第一项验收就是让同一笔销售在这三处都对得上。</p>
 </section>
-<section id="days"><div class="idx">02　/　首轮试玩建议</div><h2>前三天，给玩家三个不同的决定</h2>
+<section id="design">
+<div class="idx">02　/　美术方案</div><h2><span style="display:inline-block">用现有像素素材搭店，</span><span style="display:inline-block">补齐现代商品</span></h2>
+<p class="intro">建议采用 2D 俯视偏正面的视角，以 16 × 16 像素为一格，按整数倍放大。店面用暖木色，操作区用深绿和奶油白。先让玩家一眼分清哪里能买东西、哪里能结账。</p>
+<div class="art-tabs" role="group" aria-label="选择素材类别"><button type="button" aria-controls="inside" aria-pressed="true" data-art="inside">店内</button><button type="button" aria-controls="people" aria-pressed="false" data-art="people">人物</button><button type="button" aria-controls="outside" aria-pressed="false" data-art="outside">街景</button><button type="button" aria-controls="controls" aria-pressed="false" data-art="controls">界面</button><button type="button" aria-controls="faces" aria-pressed="false" data-art="faces">头像</button></div>
+<article class="art-view" id="inside" aria-labelledby="art-inside">
+<figure><div class="crop"><img src="../../素材/SuperRetroWorld_InteriorPack_Full/atlas_16x.png" alt="地板、木桌、柜子和室内绿植"></div></figure>
+<div class="art-copy"><div class="day">01　/　INTERIOR PACK</div><h3 id="art-inside">先铺地板，再摆家具</h3><p>用浅色地板划出顾客通道，墙边放木柜和盆栽，入口旁留出收银区。木桌可以临时代替柜台，陈列商品的货架另做。</p>
+<code>SuperRetroWorld_InteriorPack_Full/atlas_16x.png</code><a href="../../素材/SuperRetroWorld_InteriorPack_Full/atlas_16x.png" target="_blank" rel="noopener">查看完整图集 ↗</a></div></article>
+<article class="art-view" id="people" aria-labelledby="art-people">
+<figure><div class="crop"><img src="../../素材/SuperRetroWorld_CharacterPack_Full/sprite_split/character_1/character_1_frame16x20.png" alt="第 1 号角色四方向行走图"><img src="../../素材/SuperRetroWorld_CharacterPack_Full/sprite_split/character_2/character_2_frame16x20.png" alt="第 2 号角色四方向行走图"><img src="../../素材/SuperRetroWorld_CharacterPack_Full/sprite_split/character_5/character_5_frame16x20.png" alt="第 5 号角色四方向行走图"><img src="../../素材/SuperRetroWorld_CharacterPack_Full/sprite_split/character_17/character_17_frame16x20.png" alt="第 17 号角色四方向行走图"><img src="../../素材/SuperRetroWorld_CharacterPack_Full/sprite_split/character_19/character_19_frame16x20.png" alt="第 19 号角色四方向行走图"><img src="../../素材/SuperRetroWorld_CharacterPack_Full/sprite_split/character_23/character_23_frame16x20.png" alt="第 23 号角色四方向行走图"></div></figure>
+<div class="art-copy"><div class="day">02　/　CHARACTER PACK</div><h3 id="art-people">从 32 个角色里挑普通顾客</h3><p>先用 01 号跑通进店、选货、付款和离店。每张 48 × 80 的独立图按 3 列、4 行切分，每帧 16 × 20。首轮只做一种购买行为，外观可以不同。</p>
+<code>SuperRetroWorld_CharacterPack_Full/sprite_split/character_1/character_1_frame16x20.png</code><a href="../../素材/SuperRetroWorld_CharacterPack_Full/sprite_split/character_1/character_1_frame16x20.png" target="_blank" rel="noopener">查看 01 号角色 ↗</a></div></article>
+<article class="art-view" id="outside" aria-labelledby="art-outside">
+<figure><div class="crop"><img src="../../素材/SuperRetroWorld_MarketPack_Full/atlas_16x.png" alt="彩色雨棚、蔬果摊位和商铺门面"></div></figure>
+<div class="art-copy"><div class="day">03　/　MARKET PACK</div><h3 id="art-outside">把雨棚和招牌留给街景</h3><p>用暖色雨棚、木牌和盆栽标出店门。水果箱、摊位和成排的店面留给后续批发市场，首轮集中做室内营业。</p>
+<code>SuperRetroWorld_MarketPack_Full/atlas_16x.png</code><a href="../../素材/SuperRetroWorld_MarketPack_Full/atlas_16x.png" target="_blank" rel="noopener">查看完整图集 ↗</a></div></article>
+<article class="art-view" id="controls" aria-labelledby="art-controls">
+<figure><div class="crop"><img src="../../素材/16x16/Modern_UI_Style_1.png" alt="暖棕色界面按钮和功能图标"></div></figure>
+<div class="art-copy"><div class="day">04　/　MODERN UI</div><h3 id="art-controls">沿用深绿主按钮，搭配暖棕图标</h3><p>优先选 Style 1 的确认、取消、设置和加减图标。采购数量旁用加减按钮，后仓容量用进度条。关键操作保留中文标签。</p>
+<code>16x16/Modern_UI_Style_1.png</code><a href="../../素材/16x16/Modern_UI_Style_1.png" target="_blank" rel="noopener">查看完整图集 ↗</a></div></article>
+<article class="art-view" id="faces" aria-labelledby="art-faces">
+<figure><div class="crop"><img src="../../素材/16x16/Portrait_Generator/Hairstyles/PG_Hairstyle_01_1.png" alt="头像发型图层"><img src="../../素材/16x16/Portrait_Generator/Accessories/PG_Accessory_04_Snapback_1.png" alt="棒球帽图层"></div></figure>
+<div class="art-copy"><div class="day">05　/　PORTRAIT GENERATOR</div><h3 id="art-faces">招聘时再加入人物头像</h3><p>头像由肤色、眼睛、发型和配饰组合，用在员工档案和招聘卡片。图中分别展示发型与帽子的原始图层。店内行走继续使用四方向角色。</p>
+<code>16x16/Portrait_Generator/Hairstyles/PG_Hairstyle_01_1.png</code><a href="../../素材/16x16/Portrait_Generator/Hairstyles/PG_Hairstyle_01_1.png" target="_blank" rel="noopener">查看发型图层 ↗</a>　<a href="../../素材/16x16/Portrait_Generator/Accessories/PG_Accessory_04_Snapback_1.png" target="_blank" rel="noopener">查看帽子图层 ↗</a></div></article>
+<p class="footnote" id="art-status" role="status">预览直接读取工程旁的「素材」文件夹，路径均相对于该文件夹。图片仅供选型，尚未导入 Cocos。</p>
+<div class="columns">
+<article class="panel"><h3>优先复用哪些素材？</h3><p>地板、门窗、装饰、人物行走和常用按钮优先从上方图集中选取。第一次选定后记下图集路径、切片坐标和用途，后续店铺共用同一份配置。</p><p>首版先做空货架底图，商品和库存数分别叠加。卖空时隐藏商品层，补货时恢复显示，四种货共用一个架子。</p></article>
+<article class="panel"><h3>还需要补哪些图？</h3><ul class="holes">
+<li><span class="tag">P0</span>现代陈列架、收银台和收银机。可乐、矿泉水、薯片、面包各一张清晰小图。</li>
+<li><span class="tag confirmed">P1</span>冷藏柜、购物篮或购物车、现代便利店门头。</li>
+<li><span class="tag confirmed">P2</span>送货卡车、后仓货箱和批发配送道具。</li></ul></article>
+</div>
+<details class="art-notes" open><summary>商用前核对授权与署名</summary>
+<p><strong>Super Retro World</strong>　作者在<a href="https://farm-animal.itch.io/interior-pack" target="_blank" rel="noopener">室内包</a>、<a href="https://farm-animal.itch.io/marketplace" target="_blank" rel="noopener">市场包</a>和<a href="https://farm-animal.itch.io/character-pack" target="_blank" rel="noopener">角色包</a>页面允许商用和修改，禁止直接分发素材。按角色包内许可署名 Gif（@gif_not_jif）、Noiracide（@Noiracide）和 Romi（@DessRomaric）。</p>
+<p>三个页面均限制用于 AI 项目，未明确说明 AI 辅助编程是否在限制内。正式采用前向作者确认使用范围。市场包内许可与发布页的再分发说明有出入，不公开上传原始图集或改图。</p>
+<p><strong>Modern UI 与头像</strong>　按 <a href="https://limezu.itch.io/modernuserinterface" target="_blank" rel="noopener">LimeZu 的授权说明</a>署名，可用于商业游戏，不单独分发素材。</p>
+<p><strong>暂不采用</strong>　Ranch FreeTier 和 Hero 免费包仅供非商业项目。付费预览目录 assets_premium_preview 不作为游戏资源。</p>
+</details></section>
+<section id="days"><div class="idx">03　/　首轮试玩建议</div><h2>前三天，给玩家三个不同的决定</h2>
 <p class="intro">每天开门前看需求、进货和摆货。营业时看顾客取货，缺货就从后仓补。打烊后对账，决定明天把钱花在哪里。</p>
 <div class="days">
 <article class="daycard"><div class="day">DAY 01　开门</div><h3>第一瓶可乐怎么卖出去？</h3><p>可乐、薯片、矿泉水、面包各占一架。首位顾客拿走一瓶可乐，走到收银台付款。午间让一架售罄，玩家点一下把后仓的货搬出来。</p><div class="rule"><span>看得懂一笔账</span>可乐从 6 瓶变 5 瓶，现金加 ¥5，毛利加 ¥2。晚间小票显示销量和漏单。</div></article>
 <article class="daycard"><div class="day">DAY 02　选货</div><h3>运动会前，多摆一架水吗？</h3><p>昨晚的小票提示附近学校要开运动会。可以继续卖四种货，也可以撤下可乐，多摆一架水。撤下的货要占后仓空间，水卖得快却赚得少。</p><div class="rule"><span>看得见取舍</span>用相同客流各跑一次，比较水和可乐分别少卖了几件、当天毛利差多少。</div></article>
 <article class="daycard"><div class="day">DAY 03　再投资</div><h3>买大货架，还是请人理货？</h3><p>把预算设成只够选一项。大货架能在高峰前多摆货，理货员能在营业中从后仓补货。若后仓已空，理货员也无货可搬。</p><div class="rule"><span>看得到成长</span>购买后立刻看到货架变大或员工搬货。次日对比漏单、手动补货次数和支出。</div></article>
 </div></section>
-<section id="choice"><div class="idx">03　/　补货试算</div><h2>午高峰，只来得及补一架</h2>
+<section id="choice"><div class="idx">04　/　补货试算</div><h2>午高峰，只来得及补一架</h2>
 <p class="intro">下面是独立的规则演示。数字用于比较选择，不会写入游戏。顾客的需求在进店时确定，商品售罄仍会有人来找。</p>
 <div class="demo">
 <article><div class="day">小满便利店　/　11:55</div><h3>6 人想买水，3 人想买薯片</h3>
@@ -88,9 +152,9 @@ section{padding:50px 0;border-bottom:1px solid #cfd6c5}h2{font-size:clamp(24px,2
 <div class="account"><strong>旧版的租金为什么需要重算？</strong>按旧评审的 70 件开局货估算，全部售出收入 ¥330，减掉进价 ¥196，毛利只有 ¥134。再扣日租 ¥250，仍亏 <b class="money loss">¥116</b>。若试用日租 ¥80，在同样条件下可剩 <b class="money gain">¥54</b>。这只是售罄上限，未计工资等费用，试玩要再测正常客流下能否盈利。</div>
 <p class="stamp">建议按以下方式记账。进货时扣现金、增库存。卖出时收现金，只将已卖出的商品计入销售成本。日利润等于销售毛利减租金、工资等当日费用，未售库存留到明天。</p>
 </section>
-<section id="todo"><div class="idx">04　/　开发待办</div>
+<section id="todo"><div class="idx">05　/　开发待办</div>
 <div class="bar"><h2>先跑通一天，再扩到一周</h2><div class="progress"><progress id="meter" max="1" value="0" aria-label="全部待办完成进度"></progress><span id="count" aria-live="polite"></span></div></div>
-<p class="intro">从 A01 开始，先验证一笔交易，再让同一批客人的不同购买结果反映到小票里。每项右侧列出验收条件。</p>
+<p class="intro">A02、A03 已在浏览器预览中验证。A01 的店面和交互已实现，打包后能否直接进店仍待确认。接下来做 A04，让玩家把后仓的可乐补上货架。</p>
 <div class="filters" role="group" aria-label="筛选待办">
 <button data-filter="all" aria-pressed="true">全部</button><button data-filter="P0" aria-pressed="false">P0</button><button data-filter="P1" aria-pressed="false">P1</button><button data-filter="P2" aria-pressed="false">P2</button>
 <label><input id="openOnly" type="checkbox">仅看未完成</label>
@@ -117,9 +181,9 @@ section{padding:50px 0;border-bottom:1px solid #cfd6c5}h2{font-size:clamp(24px,2
 <label class="task"><input type="checkbox" value="C03" aria-label="C03 解锁店长与第二家店"><span class="num">C03</span><strong>解锁店长与第二家店</strong><span class="detail">首店可以托管经营后再开放分店。切店时库存、员工和账本相互独立，总览能与各店汇总对账。</span></label>
 </div>
 <p id="empty" hidden>所选范围的任务已全部勾选。</p></div>
-<p class="footnote" id="saveNote">勾选进度只保存在当前浏览器，不会修改项目文件或自动读取开发进度。</p>
+<p class="footnote" id="saveNote">本版默认勾选已验证的 A02、A03。手动调整只保存在当前浏览器，不会修改项目文件或自动读取开发进度。</p>
 </section>
-<section id="decisions"><div class="idx">05　/　待确认</div><h2>动手搭店前，先定这三件事</h2>
+<section id="decisions"><div class="idx">06　/　待确认</div><h2>单店试玩还要确认的三件事</h2>
 <div class="bottom"><article class="panel"><h3>首版默认建议</h3><ol>
 <li><strong>屏幕方向。</strong>建议先在 Web 上验证竖屏布局，沿用 1080 × 2340 的设计比例。如果优先桌面横屏，可将账单常驻右侧。</li>
 <li><strong>采购节奏。</strong>建议前三天允许小额现货入仓，等玩家能估算用量后，再引入每周批发和仓容压力。</li>
@@ -134,6 +198,21 @@ section{padding:50px 0;border-bottom:1px solid #cfd6c5}h2{font-size:clamp(24px,2
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
+const artButtons=[...document.querySelectorAll('[data-art]')];
+function showArt(id){
+ for(const b of artButtons){
+  const selected=b.dataset.art===id;
+  b.setAttribute('aria-pressed',String(selected));
+  $(b.dataset.art).hidden=!selected;
+ }
+}
+for(const b of artButtons)b.onclick=()=>showArt(b.dataset.art);
+showArt('inside');
+for(const img of document.querySelectorAll('.art-view img')){
+ const unavailable=()=>{$('art-status').textContent='部分图片未加载。请在本地打开 0.9 的 spec/index.html，并保留 AmbitiousApp0.9 与「素材」文件夹的同级位置。'};
+ img.addEventListener('error',unavailable);
+ if(img.complete&&!img.naturalWidth)unavailable();
+}
 const stocks={water:{title:'矿泉水',want:6,buy:1,price:2,unit:'瓶',why:'补水能多做 3 单，但这波毛利比补薯片少 ¥3。'},chips:{title:'薯片',want:3,buy:4,price:7,unit:'包',why:'补薯片多赚 ¥3，但有 6 人没买到水，另有 3 包薯片留在架上。'}};
 const options=[...document.querySelectorAll('[data-stock]')];
 function calculate(key){
@@ -148,7 +227,7 @@ function calculate(key){
  $('why').textContent=item.why;
 }
 options.forEach(b=>b.onclick=()=>calculate(b.dataset.stock));
-const key='AmbitiousApp0.9.spec.shop.v1',groups=[...document.querySelectorAll('[data-group]')],filters=[...document.querySelectorAll('[data-filter]')],checks=[...document.querySelectorAll('.task input')];
+const key='AmbitiousApp0.9.spec.shop.v2',groups=[...document.querySelectorAll('[data-group]')],filters=[...document.querySelectorAll('[data-filter]')],checks=[...document.querySelectorAll('.task input')];
 let filter='all';
 function noStorage(){$('saveNote').textContent='浏览器未提供本地存储，勾选状态仅在本次打开期间有效。'}
 function update(){
@@ -170,10 +249,13 @@ function update(){
  $('empty').hidden=visible!==0;
  filters.forEach(b=>b.setAttribute('aria-pressed',String(filter===b.dataset.filter)));
 }
+let ids=new Set(['A02','A03']);
 try{
- const ids=new Set(JSON.parse(localStorage.getItem(key)||'[]'));
- checks.forEach(c=>c.checked=ids.has(c.value));
+ const saved=localStorage.getItem(key);
+ if(saved!==null)ids=new Set(JSON.parse(saved));
+ else for(const id of JSON.parse(localStorage.getItem('AmbitiousApp0.9.spec.shop.v1')||'[]'))ids.add(id);
 }catch(e){noStorage()}
+checks.forEach(c=>c.checked=ids.has(c.value));
 checks.forEach(c=>c.onchange=()=>{
  update();
  try{localStorage.setItem(key,JSON.stringify(checks.filter(x=>x.checked).map(x=>x.value)))}catch(e){noStorage()}
