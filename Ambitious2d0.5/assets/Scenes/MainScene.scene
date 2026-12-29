@@ -27135,12 +27135,24 @@
     "popupLayer": {
       "__id__": 146
     },
-    "dayLabel": null,
-    "timeLabel": null,
-    "weatherLabel": null,
-    "moneyLabel": null,
-    "ratingLabel": null,
-    "warehouseLabel": null,
+    "dayLabel": {
+      "__id__": 82
+    },
+    "timeLabel": {
+      "__id__": 55
+    },
+    "weatherLabel": {
+      "__id__": 58
+    },
+    "moneyLabel": {
+      "__id__": 61
+    },
+    "ratingLabel": {
+      "__id__": 64
+    },
+    "warehouseLabel": {
+      "__id__": 67
+    },
     "btnGoShop": null,
     "btnNewStore": {
       "__id__": 130

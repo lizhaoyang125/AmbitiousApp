@@ -1,0 +1,15 @@
+[
+  {
+    "insert": [
+      {
+        "id": "cocos-ambitious2d-908bd1",
+        "name": "@deepseek-ai/dsh-mcp-client",
+        "config": {
+          "serverName": "cocos-ambitious2d-908bd1",
+          "transport": "streamable-http",
+          "url": "http://127.0.0.1:22321/mcp/project/908bd1d19c43fa91f24e73e2/"
+        }
+      }
+    ]
+  }
+]

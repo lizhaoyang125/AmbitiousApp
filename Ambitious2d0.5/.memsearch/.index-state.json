@@ -1,0 +1,18 @@
+{
+  "collection": "ms_ambitious2d0_5_63a764db",
+  "failed_files": [],
+  "indexed_chunks": 2,
+  "indexed_files": 1,
+  "last_completed_at": "2026-12-28T23:30:39.266630+08:00",
+  "last_started_at": "2026-12-28T23:30:36.829034+08:00",
+  "last_success_at": "2026-12-28T23:30:39.266630+08:00",
+  "milvus_uri": "~/.memsearch/milvus.db",
+  "operation": "index",
+  "paths": [
+    "D:\\github_worspace\\AmbitiousApp\\Ambitious2d0.5\\.memsearch\\memory"
+  ],
+  "schema_version": 1,
+  "status": "ok",
+  "total_files": 1,
+  "updated_at": "2026-12-28T23:30:39.266630+08:00"
+}

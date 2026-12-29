@@ -1,4 +1,5 @@
 import { _decorator, Component, Node, Prefab, instantiate, Layout } from 'cc';
+import { place } from './ShopTheme';
 import { GameState } from '../Game/GameState';
 import { ShelfSlotCtrl } from './ShelfSlotCtrl';
 
@@ -13,6 +14,8 @@ export class ShelfGridCtrl extends Component {
     @property(Layout)
     layout: Layout = null;
 
+    // 主场景已内嵌一个 ShelfSlot，沿用其预制体绑定。
+    template: Node = null;
     private _slots: ShelfSlotCtrl[] = [];
 
     start() {
@@ -56,12 +59,16 @@ export class ShelfGridCtrl extends Component {
      * 创建单个货架
      */
     private createShelfSlot(index: number, storeId: string) {
-        if (!this.shelfSlotPrefab) {
+        if (!this.shelfSlotPrefab && !this.template) {
             console.error('ShelfSlot prefab not assigned');
             return;
         }
 
-        const slotNode = instantiate(this.shelfSlotPrefab);
+        const slotNode = this.template ? instantiate(this.template) : instantiate(this.shelfSlotPrefab);
+        if (this.template) {
+            place(slotNode, index % 2 ? 226 : -226, 256 - Math.floor(index / 2) * 342, 390, 200);
+            slotNode.active = true;
+        }
         this.node.addChild(slotNode);
 
         const slotCtrl = slotNode.getComponent(ShelfSlotCtrl);

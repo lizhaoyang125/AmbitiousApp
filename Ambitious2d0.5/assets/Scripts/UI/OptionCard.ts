@@ -1,4 +1,6 @@
-import { _decorator, Component, Node, Label, Sprite, Color, Toggle } from 'cc';
+import { _decorator, Component, Label, Toggle } from 'cc';
+
+import { card, palette as p } from './ShopTheme';
 
 const { ccclass, property } = _decorator;
 
@@ -21,9 +23,6 @@ export class OptionCard extends Component {
 
     @property(Label)
     descLabel: Label = null;
-
-    @property(Sprite)
-    background: Sprite = null;
 
     @property(Toggle)
     toggle: Toggle = null;
@@ -56,11 +55,7 @@ export class OptionCard extends Component {
         if (this._data) {
             this._data.selected = selected;
         }
-        if (this.background) {
-            this.background.color = selected
-                ? new Color(100, 200, 100, 255)
-                : new Color(240, 240, 240, 255);
-        }
+        card(this.node, selected ? p.gold : p.paper, selected ? p.pine : p.edge);
         if (this.toggle) {
             this.toggle.isChecked = selected;
         }

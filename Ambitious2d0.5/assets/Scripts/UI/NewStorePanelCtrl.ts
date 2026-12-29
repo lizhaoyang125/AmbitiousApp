@@ -1,4 +1,5 @@
-import { _decorator, Component, Node, Label, Button, instantiate, Prefab, UITransform, Sprite, Color, Toggle, ToggleContainer, EditBox } from 'cc';
+import { _decorator, Component, Node, Label, Button, Prefab, UITransform, Toggle, ToggleContainer, EditBox } from 'cc';
+import { caption, palette as p, setEnabled, type } from './ShopTheme';
 import { GameState } from '../Game/GameState';
 import {
     STORE_TYPE_CONFIG,
@@ -241,7 +242,7 @@ export class NewStorePanelCtrl extends Component {
      */
     private updateActionButtons() {
         if (this.btnBack) {
-            this.btnBack.interactable = this._currentStep > 1;
+            setEnabled(this.btnBack, this._currentStep > 1);
         }
 
         if (this.btnNext) {
@@ -253,7 +254,7 @@ export class NewStorePanelCtrl extends Component {
                 case 4: canNext = this._selectedLocation !== null; break;
                 case 5: canNext = true; break;
             }
-            this.btnNext.interactable = canNext;
+            setEnabled(this.btnNext, canNext);
 
             const label = this.btnNext.getComponentInChildren(Label);
             if (label) {
@@ -321,7 +322,7 @@ export class NewStorePanelCtrl extends Component {
             id: key,
             icon: '📍',
             name: config.label,
-            desc: `人流:${config.baseFootTraffic}/天 租金:$${config.baseRent}`,
+            desc: `人流:${config.baseFootTraffic}/天 租金:¥${config.baseRent}`,
             selected: this._selectedLocation === key,
         }));
 
@@ -356,16 +357,16 @@ export class NewStorePanelCtrl extends Component {
 
         const info = [
             `店铺名称: ${this._storeName}`,
-            `店铺类型: ${typeConfig.icon} ${typeConfig.label}`,
+            `店铺类型: ${typeConfig.label}`,
             `店铺面积: ${areaConfig.label}`,
             `店铺位置: ${locationConfig.label}`,
-            `预计日租金: $${totalRent}`,
+            `预计日租金: ¥${totalRent}`,
             `预计日人流: ${footTraffic}`,
             `仓库容量: ${areaConfig.warehouseCapacity}`,
             `最大员工数: ${areaConfig.maxEmployees}`,
             ``,
-            `当前资金: $${playerMoney.toLocaleString()}`,
-            `开店后资金: $${(playerMoney - totalRent).toLocaleString()}`,
+            `当前资金: ¥${playerMoney.toLocaleString()}`,
+            `开店后资金: ¥${(playerMoney - totalRent).toLocaleString()}`,
         ];
 
         this.confirmInfoLabel.string = info.join('\n');
@@ -450,7 +451,10 @@ export class NewStorePanelCtrl extends Component {
      * 清空选项网格
      */
     private clearGrid(grid: Node) {
-        grid.removeAllChildren();
+        for (const option of grid.children.slice()) {
+            option.removeFromParent();
+            option.destroy();
+        }
     }
 
     /**
@@ -463,8 +467,8 @@ export class NewStorePanelCtrl extends Component {
             toggleContainer = grid.addComponent(ToggleContainer);
         }
 
-        options.forEach(option => {
-            const card = this.createOptionCard(option, onSelect);
+        options.forEach((option, index) => {
+            const card = this.createOptionCard({ ...option, icon: String(index+1).padStart(2, '0') }, onSelect);
             grid.addChild(card);
         });
     }
@@ -476,43 +480,13 @@ export class NewStorePanelCtrl extends Component {
         // 创建卡片根节点
         const card = new Node(`OptionCard_${data.id}`);
         const transform = card.addComponent(UITransform);
-        transform.setContentSize(600, 180);
+        transform.setContentSize(760, 180);
 
-        // 背景
-        const bg = new Node('Background');
-        bg.addComponent(UITransform).setContentSize(600, 180);
-        const bgSprite = bg.addComponent(Sprite);
-        bgSprite.color = data.selected ? new Color(100, 200, 100, 255) : new Color(240, 240, 240, 255);
-        card.addChild(bg);
-
-        // 图标
-        const icon = new Node('Icon');
-        icon.addComponent(UITransform).setContentSize(120, 120);
-        icon.setPosition(-220, 0);
-        const iconLabel = icon.addComponent(Label);
-        iconLabel.string = data.icon;
-        iconLabel.fontSize = 80;
-        card.addChild(icon);
-
-        // 名称
-        const name = new Node('Name');
-        name.addComponent(UITransform).setContentSize(360, 60);
-        name.setPosition(80, 40);
-        const nameLabel = name.addComponent(Label);
-        nameLabel.string = data.name;
-        nameLabel.fontSize = 44;
-        nameLabel.horizontalAlign = Label.HorizontalAlign.LEFT;
-        card.addChild(name);
-
-        // 描述
-        const desc = new Node('Desc');
-        desc.addComponent(UITransform).setContentSize(360, 60);
-        desc.setPosition(80, -20);
-        const descLabel = desc.addComponent(Label);
-        descLabel.string = data.desc;
-        descLabel.fontSize = 30;
-        descLabel.horizontalAlign = Label.HorizontalAlign.LEFT;
-        card.addChild(desc);
+        card.layer = this.node.layer;
+        const iconLabel = caption(card, 'Icon', data.icon, -270, 0, 108, type.title, p.wood);
+        const nameLabel = caption(card, 'Name', data.name, 67, 35, 510, type.action);
+        const descLabel = caption(card, 'Desc', data.desc, 67, -31, 510, type.small, p.edge);
+        nameLabel.horizontalAlign = descLabel.horizontalAlign = Label.HorizontalAlign.LEFT;
 
         // 添加 Toggle 组件
         const toggle = card.addComponent(Toggle);
@@ -523,7 +497,6 @@ export class NewStorePanelCtrl extends Component {
         optionCard.iconLabel = iconLabel;
         optionCard.nameLabel = nameLabel;
         optionCard.descLabel = descLabel;
-        optionCard.background = bgSprite;
         optionCard.toggle = toggle;
 
         // 初始化

@@ -1,7 +1,7 @@
-import { _decorator, Component, Node, Label, Button, Sprite, Color } from 'cc';
+import { _decorator, Component, Node, Label, Button, Sprite } from 'cc';
 import { GameState } from '../Game/GameState';
-import { getItemById } from '../Data/ProductConfig';
-import { IStoreData, IShelfSlot } from '../Data/DataInterfaces';
+import { drawShelf } from './ShopArt';
+import { palette as p, place, text, type } from './ShopTheme';
 
 const { ccclass, property } = _decorator;
 
@@ -35,6 +35,14 @@ export class ShelfSlotCtrl extends Component {
     public init(shelfIndex: number, storeId: string) {
         this._shelfIndex = shelfIndex;
         this._storeId = storeId;
+        this.button.transition = Button.Transition.NONE;
+        place(this.nameLabel.node, -82, -63, 192, 60);
+        place(this.stockLabel.node, 104, -63, 142, 60);
+        place(this.priceLabel.node, 0, -145, 288, 56);
+        place(this.iconLabel.node, 0, 38, 106, 98);
+        text(this.nameLabel, type.small, p.paper);
+        text(this.stockLabel, type.small, p.paper);
+        text(this.priceLabel, type.small, p.edge);
         this.refresh();
     }
 
@@ -47,29 +55,13 @@ export class ShelfSlotCtrl extends Component {
 
         const slot = store.shelves[this._shelfIndex];
 
-        if (slot) {
-            // 有商品
-            if (this.iconLabel) this.iconLabel.string = slot.icon;
-            if (this.nameLabel) this.nameLabel.string = slot.itemName;
-            if (this.priceLabel) this.priceLabel.string = `¥${slot.baseSellPrice}`;
-            if (this.stockLabel) this.stockLabel.string = `库存:${slot.stock}`;
-
-            if (this.background) {
-                this.background.color = slot.stock > 0
-                    ? new Color(61, 43, 30, 255)
-                    : new Color(100, 50, 50, 255);
-            }
-        } else {
-            // 空货架
-            if (this.iconLabel) this.iconLabel.string = '📦';
-            if (this.nameLabel) this.nameLabel.string = '空货架';
-            if (this.priceLabel) this.priceLabel.string = '';
-            if (this.stockLabel) this.stockLabel.string = '';
-
-            if (this.background) {
-                this.background.color = new Color(61, 43, 30, 255);
-            }
-        }
+        const inventory = GameState.instance.getWarehouse(store.id)?.inventory;
+        const urgent = !!slot && slot.stock === 0 && inventory?.[slot.itemId] > 0;
+        const illustrated = drawShelf(this.node, slot, urgent);
+        this.iconLabel.string = !illustrated && slot?.stock > 0 ? slot.icon : '';
+        this.nameLabel.string = slot?.itemName || '空货架';
+        this.stockLabel.string = urgent ? '缺货 ↑' : slot ? slot.stock + ' 件' : '';
+        this.priceLabel.string = slot ? '售价 ¥' + (slot.displayPrice ?? slot.baseSellPrice) : '';
     }
 
     /**

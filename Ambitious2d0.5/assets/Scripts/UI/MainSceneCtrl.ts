@@ -1,4 +1,8 @@
 import { _decorator, Component, Node, Label, Button } from 'cc';
+import { skinMain } from './SceneSkin';
+import { child } from './ShopTheme';
+import { tip } from './ShopArt';
+import { ShelfGridCtrl } from './ShelfGridCtrl';
 import { GameState } from '../Game/GameState';
 import { SaveManager } from '../Game/SaveManager';
 import { NewStorePanelCtrl } from './NewStorePanelCtrl';
@@ -67,6 +71,9 @@ export class MainSceneCtrl extends Component {
     // ==================== 运行时状态 ====================
 
     private _currentHUD: 'home' | 'store' = 'store';
+    private shopName: Label;
+    private shopTip: Label;
+    private shelves: ShelfGridCtrl;
     private _gameSpeed: number = 1;
 
     // ==================== 生命周期 ====================
@@ -80,8 +87,16 @@ export class MainSceneCtrl extends Component {
             this.popupLayer.active = true;
         }
 
+        const skin = skinMain(this.node, this.homeHUDLayer, this.storeHUDLayer, this.popupLayer);
+        this.shopName = skin.name;
+        this.shopTip = tip(skin.common, -360);
+        const template = this.storeHUDLayer.getChildByName('ShelfSlot');
+        if (template) {
+            template.active = false;
+            this.shelves = child(skin.common, 'Shelves').addComponent(ShelfGridCtrl);
+            this.shelves.template = template;
+        }
         // 初始化 HUD：默认显示主界面（homeHUDLayer）
-        this.updateTopBar();
         this.switchToHomeHUD();
 
         // 定时更新（模拟时间流逝）
@@ -97,6 +112,8 @@ export class MainSceneCtrl extends Component {
         this._currentHUD = 'store';
         if (this.homeHUDLayer) this.homeHUDLayer.active = false;
         if (this.storeHUDLayer) this.storeHUDLayer.active = true;
+        this.updateTopBar();
+        this.shelves?.refreshAllSlots();
     }
 
     /**
@@ -106,6 +123,7 @@ export class MainSceneCtrl extends Component {
         this._currentHUD = 'home';
         if (this.storeHUDLayer) this.storeHUDLayer.active = false;
         if (this.homeHUDLayer) this.homeHUDLayer.active = true;
+        this.updateTopBar();
     }
 
     // ==================== 按钮回调 ====================
@@ -154,6 +172,15 @@ export class MainSceneCtrl extends Component {
      * 更新所有顶部状态
      */
     public updateTopBar() {
+        const store = GameState.instance.currentStore;
+        this.shopName.string = store?.name || '暂无店铺';
+        const stock = store?.shelves.reduce((sum, slot) => sum + (slot?.stock || 0), 0);
+        const refill = store?.shelves.find(slot => slot && slot.stock === 0
+            && GameState.instance.getWarehouse(store.id)?.inventory[slot.itemId] > 0);
+        this.shopTip.string = !store ? '先开一家小店吧。' : this._currentHUD === 'home'
+            ? '货架上共有 ' + stock + ' 件商品。'
+            : refill ? refill.itemName + '缺货，后仓还有。'
+            : '今日营业额  ¥' + store.todayIncome;
         this.updateDay();
         this.updateTime();
         this.updateWeather();
@@ -168,7 +195,7 @@ export class MainSceneCtrl extends Component {
         const weekDay = GameState.instance.player.currentWeekDay;
         const weekDayNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
         const weekDayName = weekDayNames[weekDay - 1] || '周一';
-        this.dayLabel.string = `Day ${day} - ${weekDayName}`;
+        this.dayLabel.string = `第 ${day} 天  ${weekDayName}`;
     }
 
     private updateTime() {
@@ -181,20 +208,20 @@ export class MainSceneCtrl extends Component {
     private updateWeather() {
         if (!this.weatherLabel) return;
         const weather = GameState.instance.state.weather;
-        this.weatherLabel.string = weather === 'Sunny' ? '☀️' : '🌧️';
+        this.weatherLabel.string = weather === 'Sunny' ? '晴' : '雨';
     }
 
     private updateMoney() {
         if (!this.moneyLabel) return;
         const money = GameState.instance.player.money;
-        this.moneyLabel.string = `$${money.toLocaleString()}`;
+        this.moneyLabel.string = `¥${money.toLocaleString()}`;
     }
 
     private updateRating() {
         if (!this.ratingLabel) return;
         const currentStore = GameState.instance.currentStore;
         const rating = currentStore ? currentStore.rating : 0;
-        this.ratingLabel.string = `⭐ ${(rating / 20).toFixed(1)}`;
+        this.ratingLabel.string = `★ ${(rating / 20).toFixed(1)}`;
     }
 
     private updateWarehouse() {
@@ -221,13 +248,6 @@ export class MainSceneCtrl extends Component {
         GameState.instance.advanceTime(deltaHours);
 
         // 更新 UI
-        this.updateTimeLabel();
-    }
-
-    private updateTimeLabel() {
-        if (!this.timeLabel) return;
-        const hour = Math.floor(GameState.instance.state.currentTime);
-        const minute = Math.floor((GameState.instance.state.currentTime - hour) * 60);
-        this.timeLabel.string = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+        this.updateTopBar();
     }
 }
