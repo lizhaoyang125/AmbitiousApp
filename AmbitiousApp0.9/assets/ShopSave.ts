@@ -1,9 +1,13 @@
 import type { ShopSnapshot, Sku } from './ShopState';
+import type { Point } from './ShopLayout';
 
 export type Stage = 'enter' | 'choose' | 'wait' | 'pick' | 'carry' | 'queue' | 'checkout' | 'pay' | 'miss' | 'exit';
 export type Facing = 'left' | 'right' | 'up' | 'down';
 
 export interface Visit {
+    x?: number;
+    path?: Point[];
+    desk?: number;
     id: number;
     stage: Stage;
     sku: Sku;
@@ -29,7 +33,7 @@ function inLine(v: Visit) {
 }
 
 // Validate the animation and the ledger together. A paid or departing shopper has no basket.
-export function checkVisit(p: Progress, limit = 3): Visit[] {
+export function checkVisit(p: Progress, limit = 60): Visit[] {
     const { shop } = p;
     const completed = shop.sales.length + Object.keys(shop.misses).reduce((sum, sku) => sum + shop.misses[sku], 0);
     const baskets = shop.visitors ?? (shop.visitor ? [{
@@ -45,14 +49,18 @@ export function checkVisit(p: Progress, limit = 3): Visit[] {
         || visits.length > limit || new Set(visits.map(v => v.id)).size !== visits.length)
         throw Error('无效的顾客进度');
     const stages: Stage[] = ['enter', 'choose', 'wait', 'pick', 'carry', 'queue', 'checkout', 'pay', 'miss', 'exit'];
-    const head = visits.find(inLine);
     for (const v of visits) {
         const { id, stage, sku } = v;
         const basket = baskets.find(b => b.id === id);
         const sold = shop.sales.find(s => s.id === id);
         const carrying = ['pick', 'carry', 'queue', 'checkout'].indexOf(stage) >= 0;
         const active = carrying || ['enter', 'choose', 'wait'].indexOf(stage) >= 0;
+        const head = visits.find(other => inLine(other) && other.desk === v.desk);
         if (!Number.isInteger(id) || id < 1 || id > admitted || stages.indexOf(stage) < 0
+            || (v.x !== undefined && !Number.isFinite(v.x))
+            || (v.desk !== undefined && !Number.isInteger(v.desk))
+            || (v.path !== undefined && (!Array.isArray(v.path) || !v.path.length || v.path.length > 401
+                || v.path.some(pt => !Number.isFinite(pt.x) || !Number.isFinite(pt.y))))
             || !Object.prototype.hasOwnProperty.call(shop.stock, sku) || ['up', 'down', 'left', 'right'].indexOf(v.facing) < 0
             || ![v.elapsed, v.seconds, v.fromY, v.toY].every(Number.isFinite)
             || v.seconds <= 0 || v.elapsed < 0 || (stage === 'queue' ? v.elapsed > v.seconds : v.elapsed >= v.seconds)

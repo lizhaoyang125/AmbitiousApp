@@ -1,3 +1,5 @@
+import type { Layout } from './ShopLayout';
+
 export const products = {
     cola:  { name: '可乐',   price: 5, cost: 3, capacity: 6 },
     chips: { name: '薯片',   price: 7, cost: 4, capacity: 6 },
@@ -70,15 +72,28 @@ interface Replay {
     shortage: number;
 }
 
-function capacityFor(sku: Sku, doubleWater: boolean, slots: number) {
+export const levelCapacity = [0, 6, 8, 12];
+type Capacities = Record<Sku, number>;
+
+export function capacities(layout: Layout): Capacities {
+    const slots = { cola: 0, chips: 0, water: 0, bread: 0 };
+    for (const f of layout.fixtures) {
+        if (f.kind !== 'counter' && f.kind !== 'plant' && !f.stored) slots[f.kind] += levelCapacity[f.level];
+    }
+    return slots;
+}
+
+function capacityFor(sku: Sku, doubleWater: boolean, slots: number | Capacities) {
     if (doubleWater && sku === 'cola') return 0;
-    return doubleWater && sku === 'water' ? 2 * slots : slots;
+    const base = typeof slots === 'number' ? slots : slots[sku];
+    return doubleWater && sku === 'water' ? base + (typeof slots === 'number' ? slots : slots.cola) : base;
 }
 
 export interface DayReport {
     managed?: boolean;
     branchPayment?: number;
     slotCapacity?: number;
+    capacities?: Capacities;
     investment?: number;
     wages?: number;
     manualFills?: number;
@@ -111,7 +126,7 @@ export function compareShelves(report: DayReport, mode: 'replay' | 'full') {
             const { sku } = line;
             const demand = line.sold + line.missed;
             const changed = mode === 'replay' && doubleWater !== alt.doubleWater;
-            const sold = mode === 'full' ? Math.min(demand, capacityFor(sku, doubleWater, report.slotCapacity ?? products[sku].capacity))
+            const sold = mode === 'full' ? Math.min(demand, capacityFor(sku, doubleWater, report.capacities ?? report.slotCapacity ?? products[sku].capacity))
                 : changed && (sku === 'water' || sku === 'cola') ? alt[sku] : line.sold;
             if (sku === 'water' || sku === 'cola') result[sku] = sold;
             result.sold += sold;
@@ -135,6 +150,8 @@ interface Basket {
 }
 
 export interface ShopSnapshot {
+    layout?: Layout;
+    renovation?: number;
     firstDay?: number;
     branchDay?: number;
     managed?: boolean;
@@ -160,6 +177,9 @@ export interface ShopSnapshot {
 
 // A picked item belongs to its shopper until payment, even if another shopper pays first.
 export class ShopState {
+    private furniture?: Layout;
+    private renovation = 0;
+    get layout() { return this.furniture; }
     readonly stock = {} as Record<Sku, { shelf: number; backroom: number }>;
     readonly misses = {} as Record<Sku, number>;
     readonly demand = {} as Record<Sku, number>;
@@ -213,7 +233,7 @@ export class ShopState {
     get closed() { return !!this.report(this.day); }
     get expanded() { return this.expansionDay > 0; }
     get slotCapacity() { return this.expanded ? expandedCapacity : products.cola.capacity; }
-    get investment() { return this.expansionDay === this.day ? expansionCost : 0; }
+    get investment() { return this.renovation + (this.expansionDay === this.day ? expansionCost : 0); }
     get managed() { return this.manager; }
     get branch() { return this.firstDay > 1; }
     get branchPayment() { return this.branchDay === this.day ? branchFunding : 0; }
@@ -246,7 +266,7 @@ export class ShopState {
 
     invest(option: Investment) {
         if (this.closed || this.day < 3 || this.admitted || this.expanded || this.wages) return false;
-        if (option === 'shelves' && this.cash >= expansionCost) this.expansionDay = this.day;
+        if (option === 'shelves' && !this.layout && this.cash >= expansionCost) this.expansionDay = this.day;
         else if (option === 'clerk' && this.cash >= dailyWage) this.staffed = true;
         else return false;
         return true;
@@ -258,18 +278,44 @@ export class ShopState {
         return true;
     }
 
-    // The left upper fixture is the only convertible slot. The lower water shelf fills first.
+    // Drink display changes keep the fixtures in place. Fill dedicated water racks first.
     shelfProduct(slot: Sku): Sku {
         return this.doubleWater && slot === 'cola' ? 'water' : slot;
     }
 
-    shelfCapacity(sku: Sku) {
-        return capacityFor(sku, this.doubleWater, this.slotCapacity);
+    get slots() {
+        const n = this.slotCapacity;
+        return this.layout ? capacities(this.layout) : { cola: n, chips: n, water: n, bread: n };
+    }
+
+    shelfCapacity(sku: Sku, alternate = false) {
+        return capacityFor(sku, alternate ? !this.doubleWater : this.doubleWater, this.slots);
+    }
+
+    layoutShortage(layout: Layout) {
+        const slots = capacities(layout);
+        return Math.max(0, this.occupied - this.capacity + skus.reduce((sum, sku) =>
+            sum + Math.max(0, this.stock[sku].shelf - capacityFor(sku, this.doubleWater, slots)), 0));
+    }
+
+    // Apply a validated floor plan and its quote together, returning surplus stock to storage.
+    applyLayout(layout: Layout, cost: number) {
+        if (this.closed || this.admitted || !Number.isSafeInteger(cost) || cost < 0
+            || (cost > 0 && cost > this.cash) || this.layoutShortage(layout)) return false;
+        this.furniture = { size: layout.size, fixtures: layout.fixtures.map(f => ({ ...f })) };
+        this.renovation += cost;
+        for (const sku of skus) {
+            const stock = this.stock[sku];
+            const returned = Math.max(0, stock.shelf - this.shelfCapacity(sku));
+            stock.shelf -= returned;
+            stock.backroom += returned;
+        }
+        return true;
     }
 
     onShelf(slot: Sku, total = this.stock[this.shelfProduct(slot)].shelf) {
-        return this.doubleWater && slot === 'cola' ? Math.max(0, total - this.slotCapacity)
-            : Math.min(total, this.slotCapacity);
+        return this.doubleWater && slot === 'cola' ? Math.max(0, total - this.slots.water)
+            : Math.min(total, this.slots[slot]);
     }
 
     shelfChange() {
@@ -278,7 +324,7 @@ export class ShopState {
         const returning = this.onShelf('cola');
         const space = this.capacity - this.occupied;
         const shortage = Math.max(0, returning - space);
-        const allowed = this.day > 1 && !this.closed && !this.admitted && !shortage;
+        const allowed = this.day > 1 && !this.closed && !this.admitted && !shortage && this.slots.cola > 0;
         return { from, to, returning, space, shortage, allowed };
     }
 
@@ -331,7 +377,7 @@ export class ShopState {
             if (!this.replay || this.replay.shortage || (sku !== 'cola' && sku !== 'water')) continue;
             const other = this.replay[sku];
             if (other.shelf > lowStock) continue;
-            const moved = Math.min(other.backroom, capacityFor(sku, !this.doubleWater, this.slotCapacity) - other.shelf);
+            const moved = Math.min(other.backroom, this.shelfCapacity(sku, true) - other.shelf);
             other.backroom -= moved;
             other.shelf += moved;
         }
@@ -343,6 +389,7 @@ export class ShopState {
         const single = this.visitors.size === 1 && this.visitors.get(this.admitted);
         return {
             firstDay: this.firstDay, managed: this.manager, branchDay: this.branchDay,
+            layout: this.layout, renovation: this.renovation,
             delivery: this.scheduled, costs: this.costs,
             stock: this.stock, misses: this.misses, visitor: single ? single.sku : null,
             pending: single ? single.pending : null,
@@ -383,6 +430,9 @@ export class ShopState {
             || (data.reports.length !== data.day - shop.firstDay && data.reports.length !== data.day - shop.firstDay + 1)
             || (data.visitor !== null && skus.indexOf(data.visitor) < 0)) throw Error('无效的营业记录');
         shop.dayNumber = data.day;
+        shop.renovation = data.renovation ?? 0;
+        if (!count(shop.renovation) || (shop.renovation && !data.layout)) throw Error('无效的装修支出');
+        if (data.layout) shop.furniture = { size: data.layout.size, fixtures: data.layout.fixtures.map(f => ({ ...f })) };
         shop.expansionDay = data.expansionDay ?? 0;
         shop.staffed = data.staffed ?? false;
         shop.manualFills = data.manualFills ?? 0;
@@ -408,6 +458,7 @@ export class ShopState {
                     !decimal(report.inventoryCost[sku]) || report.inventoryCost[sku] < 0))
                 || ![report.wages ?? 0, report.investment ?? 0, report.manualFills ?? 0, report.autoFills ?? 0].every(count)
                 || [products.cola.capacity, expandedCapacity].indexOf(report.slotCapacity ?? products.cola.capacity) < 0
+                || (report.capacities && skus.some(sku => !count(report.capacities[sku])))
                 || report.profit !== amount(report.gross - report.rent - (report.wages ?? 0))
                 || report.closingCash !== report.openingCash + report.revenue - report.spending - report.rent
                     - (report.investment ?? 0) - (report.wages ?? 0) - (report.branchPayment ?? 0))
@@ -471,7 +522,7 @@ export class ShopState {
             if (!replay || !count(replay.shortage) || drinks.some(sku => {
                 const line = replay[sku];
                 return !line || ![line.sold, line.shelf, line.backroom].every(count)
-                    || line.sold > shop.demand[sku] || (!replay.shortage && line.shelf > capacityFor(sku, !shop.doubleWater, shop.slotCapacity));
+                    || line.sold > shop.demand[sku] || (!replay.shortage && line.shelf > shop.shelfCapacity(sku, true));
             })) throw Error('无效的换架复盘');
             shop.replay = replay;
         }
@@ -508,6 +559,7 @@ export class ShopState {
             manualFills: this.manualFills, autoFills: this.autoFills,
             openingCash: this.openingCash, closingCash: this.cash - dailyRent,
         };
+        if (this.layout) report.capacities = this.slots;
         if (this.day % 7 === 0) {
             report.inventory = {} as Record<Sku, number>;
             report.inventoryCost = {} as Record<Sku, number>;
@@ -536,6 +588,7 @@ export class ShopState {
         const delivery = this.scheduled;
         if (delivery && (delivery.units + this.occupied > this.capacity || delivery.total > this.cash - this.nextWage)) return false;
         this.openingCash = this.cash;
+        this.renovation = 0;
         this.dayNumber++;
         this.replay = undefined;
         this.sales.length = 0;
@@ -687,7 +740,7 @@ export class ShopState {
         this.manualFills++;
         if (this.replay && !this.replay.shortage && (sku === 'water' || sku === 'cola')) {
             const other = this.replay[sku];
-            const moved = Math.min(count, other.backroom, capacityFor(sku, !this.doubleWater, this.slotCapacity) - other.shelf);
+            const moved = Math.min(count, other.backroom, this.shelfCapacity(sku, true) - other.shelf);
             other.shelf += moved;
             other.backroom -= moved;
         }

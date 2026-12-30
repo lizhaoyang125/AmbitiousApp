@@ -1,14 +1,17 @@
 import { _decorator, Component, game, Game, Label, Node, Sprite, SpriteFrame, sys, UITransform } from 'cc';
-import { products, requestFor, ShopState, skus, Sku, sportsDay, weekday } from './ShopState';
+import { products, requestFor, ShopState, Sku, skus, sportsDay, weekday } from './ShopState';
 import { deliveryCard, weekReport, wholesaleForm } from './ShopWeekUI';
 import { branchDialog, chainDialog } from './ShopChainUI';
-import { drawProduct, ShopVisual } from './ShopVisual';
+import { drawProduct } from './ShopVisual';
+import { Furnishings, targetRack } from './ShopFurnishings';
+import { defaultLayout, isRack, Layout, plan, Point, Routes } from './ShopLayout';
+import { editLayout } from './ShopEditor';
 import { button, caption, cream, green, ink, money, orange, paint, part, place } from './ShopUI';
 import { openPanel, Panel } from './ShopPanels';
 import { clockText, closing, opening, ShopHours } from './ShopHours';
 import { investmentDialog, settlement, shelfDialog, skipDialog } from './ShopDayUI';
-import { checkVisit, Facing, Progress, ShopSave, Visit } from './ShopSave';
-import { maxShoppers, positionY, ShopFloor } from './ShopFloor';
+import { checkVisit, Progress, ShopSave, Visit } from './ShopSave';
+import { pose, ShopFloor } from './ShopFloor';
 
 const { ccclass, property } = _decorator;
 
@@ -33,6 +36,9 @@ export class ShopGame extends Component {
     playIcon: SpriteFrame = null;
 
     private floor: ShopFloor;
+    private layout: Layout;
+    private routes: Routes;
+    private furnishings: Furnishings;
     private shoppers: ShopperView[] = [];
     state = new ShopState();
     private other?: ShopState;
@@ -55,18 +61,31 @@ export class ShopGame extends Component {
     private clerkSprite: Sprite;
     private parcel: Node;
     private taskLabel: Label;
-    private transfers: { sku: Sku; count: number; slot: Sku }[] = [];
+    private transfers: { sku: Sku; count: number; path: Point[] }[] = [];
     private walkTime = 0;
     private skipping = false;
-    private preparing = false;
+    private preparing = true;
     private modal: Node | null = null;
     private paused = false;
     private refill: { sku: Sku; shown: number; time: number } | null = null;
 
     start() {
         const saved = this.saves.load(sys.localStorage, (p: Progress) => {
-            const visits = checkVisit(p, maxShoppers);
             const { state, other } = ShopState.restorePair(p.shop, p.other);
+            const routes = plan(state.layout ?? defaultLayout(state.expanded), true);
+            const visits = checkVisit(p, routes.desks.reduce((sum,d) => sum + d.spots.length, 0));
+            if (other?.layout) plan(other.layout, true);
+            for (const d of routes.desks) {
+                if (visits.filter(v => v.desk === d.id && v.stage !== 'exit').length > d.spots.length)
+                    throw Error('队伍人数超出过道容量');
+            }
+            for (const v of visits) {
+                if (v.desk !== undefined && !routes.desks.some(d => d.id === v.desk)) throw Error('收银台不存在');
+                if (v.x !== undefined) {
+                    routes.path({ x: v.x, y: v.fromY }, routes.entrance);
+                    if (v.path) for (const pt of v.path) routes.path(pt, routes.entrance);
+                }
+            }
             // Pre-weekend saves still finish the current day with 50 visitors.
             const hours = ShopHours.restore(p.minutes, state.admitted, p.weekend || p.preparing ? state.day : 1,
                 'arrivals' in p ? p.arrivals : undefined);
@@ -82,42 +101,45 @@ export class ShopGame extends Component {
             this.preparing = saved.p.preparing;
             this.paused = saved.p.paused;
         }
-        for (const slot of skus) {
-            const shelf = this.node.getChildByName('Shelf_' + slot);
-            shelf.on(Node.EventType.TOUCH_END, () => this.details(this.state.shelfProduct(slot)), this);
-            const empty = part(shelf, 'Empty', 62, 53, 100, 34);
-            paint(empty)(0, 0, 100, 34, orange);
-            caption(empty, 'Hint', 50, 17, 94, 14, '', cream);
-            this.refreshShelf(slot);
-        }
+        const interior = this.node.getChildByName('Interior');
+        this.furnishings = new Furnishings(this.node, interior, i => {
+            const kind = this.layout.fixtures[i].kind;
+            if (kind === 'counter') this.details();
+            else if (isRack(kind)) this.details(this.state.shelfProduct(kind));
+        });
+        const entry = this.node.getChildByName('Entrance');
+        place(entry, 180, 680);
+        entry.setScale(0.75, 0.75, 1);
+        const mat = interior.getChildByName('EntryMat');
+        place(mat, 180, 678);
+        mat.setScale(0.75, 0.75, 1);
+        for (const tree of ['EntryTree', 'EntryFern']) interior.getChildByName(tree).active = false;
         const backroom = this.node.getChildByName('Backroom');
         backroom.getComponent(Label).string = '后仓 · 进货  ›';
-        backroom.getComponent(UITransform).setContentSize(360, 126);
+        backroom.getComponent(Label).fontSize = 48;
+        backroom.getComponent(Label).lineHeight = 54;
+        backroom.getComponent(UITransform).setContentSize(354, 120);
         backroom.on(Node.EventType.TOUCH_END, () => this.details('backroom'), this);
-        this.node.getChildByName('Checkout').on(Node.EventType.TOUCH_END, () => this.details(), this);
         this.node.getChildByName('ArtInfo').on(Node.EventType.TOUCH_END, () => this.details('credits'), this);
         this.pause = this.node.getChildByName('Pause');
         this.pause.on(Node.EventType.TOUCH_END, this.togglePause, this);
         const hud = this.node.getChildByName('HUD');
         this.clock = hud.getChildByName('Clock').getComponent(Label);
         this.dayLabel = hud.getChildByName('ClockTitle').getComponent(Label);
-        this.jump = button(this.node, 'Wave', 263, 677, 126, '', () => this.requestJump());
-        this.jump.setScale(1, 0.88, 1);
-        this.layoutButton = button(this.node, 'Layout', 180, 239, 272, '', () => this.requestLayout(), 'accent');
-        this.adjustButton = button(this.node, 'Adjust', 105, 239, 158, '调整货架 ›', () => this.requestLayout(), 'quiet');
-        this.investButton = button(this.node, 'Invest', 263, 239, 142, '', () => this.requestInvestment(), 'accent');
+        this.jump = button(this.node, 'Wave', 281, 742, 134, '', () => this.requestJump(), 'accent');
+        this.layoutButton = button(this.node, 'Layout', 70, 680, 110, '装修布局', () => this.decorate(), 'accent');
+        this.adjustButton = button(this.node, 'Adjust', 291, 680, 108, '饮料换架', () => this.requestLayout(), 'quiet');
+        this.investButton = button(this.node, 'Invest', 54, 195, 86, '投资', () => this.requestInvestment(), 'quiet');
         this.createClerk();
         button(this.node, 'Stores', 42, 108, 68, '门店 ›', () => this.showChain(), 'quiet').setScale(1, 0.82, 1);
         this.bindShop(saved?.visits);
         this.refreshClock();
         this.createTicket();
-        for (let i = 0; i < maxShoppers; i++) this.shoppers.push(this.createShopper(i));
         this.saveWarning = caption(this.node, 'SaveWarning', 180, 108, 218, 13, '', cream);
         this.showWarning();
         this.refreshMoney();
         this.introductions = this.state.day === 1 ? this.introductions.filter(sku => !this.state.demand[sku]) : [];
         this.pause.getComponent(Sprite).spriteFrame = this.paused || this.preparing ? this.playIcon : this.pauseIcon;
-        if (!saved) this.begin();
         this.renderFloor();
         if (!saved) this.checkpoint();
         if (this.state.closed) {
@@ -134,13 +156,14 @@ export class ShopGame extends Component {
     private get storeName() { return this.other ? (this.state.branch ? '分店' : '首店') : ''; }
 
     private bindShop(visits?: Visit[]) {
-        this.floor = new ShopFloor(this.state, sku => this.targetShelf(sku), visits);
+        this.layout = this.state.layout ?? defaultLayout(this.state.expanded);
+        this.routes = plan(this.layout, true);
+        this.floor = new ShopFloor(this.state, sku => this.targetShelf(sku), visits, this.routes);
+        this.furnishings.draw(this.layout, this.state);
         if (this.other) this.node.getChildByName('Sign').getComponent(Label).string = '小满 · ' + this.storeName;
         this.state.onAutoFill = (sku, count) => {
-            this.refreshProduct(sku);
             if (!this.skipping) {
-                const slot = sku === 'water' && this.state.stock.water.shelf > this.state.slotCapacity ? 'cola' : sku;
-                this.transfers.push({ sku, count, slot });
+                this.transfers.push({ sku, count, path: this.routes.path(this.routes.backroom, this.targetShelf(sku)) });
             }
         };
     }
@@ -150,7 +173,6 @@ export class ShopGame extends Component {
         this.state.onAutoFill = undefined;
         [this.state, this.other] = [this.other, this.state];
         this.bindShop();
-        for (const slot of skus) this.refreshShelf(slot);
         this.refreshClock();
         this.refreshMoney();
         this.renderFloor();
@@ -219,21 +241,18 @@ export class ShopGame extends Component {
     }
 
     private createTicket() {
-        const ticket = part(this.node, 'Ticket', 92, 603, 124, 90);
+        const strip = part(this.node, 'OrderBar', 180, 742, 344, 62);
+        paint(strip)(0, 0, 344, 62, green);
+        strip.setSiblingIndex(this.jump.getSiblingIndex());
+        const ticket = part(strip, 'Ticket', 101, 31, 194, 54);
         const box = paint(ticket);
-        box(3, 4, 124, 88, '#c99c64');
-        box(0, 0, 124, 88, ink);
-        box(2, 2, 120, 84, '#fffbe8');
-        box(2, 2, 120, 25, green);
-        for (let i = 0; i < 12; ++i) box(10 + i * 9, 56, 5, 1, '#c7ad83');
-        this.ticketTitle = caption(ticket, 'Order', 62, 14, 110, 13, '', cream);
-        this.ticketLine = caption(ticket, 'Item', 62, 42, 110, 15, '', ink);
-        this.ticketValue = caption(ticket, 'Status', 62, 71, 114, 14, '');
+        box(0, 0, 194, 54, '#fffbe8');
+        box(0, 0, 194, 25, '#f4dfb4');
+        this.ticketTitle = caption(ticket, 'Order', 57, 12, 109, 12, '', ink);
+        this.ticketLine = caption(ticket, 'Item', 47, 39, 88, 13, '', ink);
+        this.ticketValue = caption(ticket, 'Status', 144, 39, 96, 13, '');
         ticket.on(Node.EventType.TOUCH_END, () => this.details(), this);
-        const summary = part(this.node, 'Daily', 92, 664, 124, 28);
-        paint(summary)(0, 0, 124, 28, green);
-        this.summary = caption(summary, 'Totals', 62, 14, 118, 12, '', cream);
-        summary.on(Node.EventType.TOUCH_END, () => this.details(), this);
+        this.summary = caption(ticket, 'Totals', 152, 12, 80, 11, '', green);
     }
 
     private refreshMoney() {
@@ -244,19 +263,15 @@ export class ShopGame extends Component {
     }
 
     private refreshClock() {
-        const choice = this.state.day >= 3 && !this.state.expanded && !this.state.managed;
-        this.layoutButton.active = this.preparing && !choice;
-        this.adjustButton.active = this.investButton.active = this.preparing && choice;
-        if (this.preparing) {
-            this.investButton.getChildByName('Title').getComponent(Label).string = this.state.wages ? '今日排班 ›' : '第一笔投资 ›';
-            this.layoutButton.getChildByName('Title').getComponent(Label).string =
-                (this.state.expanded ? '已扩容 · 每架 ' + this.state.slotCapacity + ' 件'
-                    : sportsDay(this.state.day) ? '校运会 · 矿泉水热销' : '今日客流正常') + '    调整货架 ›';
-        }
+        this.layoutButton.active = this.preparing;
+        this.adjustButton.active = this.preparing && this.state.day > 1 && this.state.slots.cola > 0;
+        this.investButton.active = this.preparing && this.state.day >= 3 && !this.state.expanded && !this.state.managed;
+        this.investButton.getChildByName('Title').getComponent(Label).string =
+            this.state.wages || this.state.layout ? '今日排班' : '投资排班';
         this.dayLabel.string = '第' + this.state.day + '天 · ' + weekday(this.state.day);
         this.clock.string = clockText(this.hours.time);
         const end = this.hours.wave.end;
-        this.jump.getChildByName('Title').getComponent(Label).string = this.preparing ? '开门营业'
+        this.jump.getChildByName('Title').getComponent(Label).string = this.preparing ? (this.routes.needsEdit ? '调整通道' : '开门营业')
             : this.hours.ended ? '等待离店' : clockText(end) + (end === closing ? ' 打烊 ›' : ' 下一波 ›');
     }
 
@@ -267,7 +282,7 @@ export class ShopGame extends Component {
             if (!option || !this.preparing) return;
             const changed = option === 'cancel' ? this.state.cancelClerk() : this.state.invest(option);
             if (!changed) return;
-            for (const slot of skus) this.refreshShelf(slot);
+            this.bindShop();
             this.refreshMoney();
             this.refreshClock();
             this.idleTicket();
@@ -297,14 +312,15 @@ export class ShopGame extends Component {
             drawProduct(paint(this.parcel), task.sku, 4, 0);
         }
         this.walkTime += dt;
-        const shelf = this.node.getChildByName('Shelf_' + task.slot);
-        const dest = 390 - shelf.position.y / 3;
-        const travel = (dest - 227) / 200;
+        const legs = task.path.length - 1;
+        const travel = Math.max(0.1, legs * this.routes.cell / 195);
         const returning = this.walkTime > travel + 0.35;
-        const progress = Math.min(1, (returning ? 2 * travel + 0.35 - this.walkTime : this.walkTime) / travel);
-        const left = shelf.position.x < 0;
-        place(this.clerk, 180 + (left ? -17 : 17) * progress, 227 + (dest - 227) * progress);
-        const row = returning ? 3 : progress === 1 ? (left ? 1 : 2) : 0;
+        const progress = Math.max(0, Math.min(1, (returning ? 2 * travel + 0.35 - this.walkTime : this.walkTime) / travel));
+        const distance = progress * legs;
+        const i = Math.max(0, Math.min(legs - 1, Math.floor(distance)));
+        const a = task.path[i], b = task.path[i + 1] ?? a;
+        place(this.clerk, a.x + (b.x - a.x) * (distance - i), a.y + (b.y - a.y) * (distance - i));
+        const row = a.x === b.x ? ((a.y < b.y) !== returning ? 0 : 3) : ((a.x < b.x) !== returning ? 2 : 1);
         this.clerkSprite.spriteFrame = this.walk[36 + row * 3 + [1, 0, 1, 2][Math.floor(this.walkTime * 10) % 4]];
         this.parcel.active = !returning;
         this.taskLabel.node.parent.active = !returning;
@@ -320,8 +336,7 @@ export class ShopGame extends Component {
         this.modal = shelfDialog(this.node, this.state, confirmed => {
             this.dismiss();
             if (!confirmed || !this.preparing || !this.state.changeShelf()) return;
-            this.refreshShelf('cola');
-            this.refreshShelf('water');
+            this.furnishings.draw(this.layout, this.state);
             this.checkpoint();
             this.details(this.state.shelfProduct('cola'));
         });
@@ -330,11 +345,12 @@ export class ShopGame extends Component {
     private requestJump() {
         if (this.modal || this.refill || this.hours.ended) return;
         if (this.preparing) {
+            if (this.routes.needsEdit) return this.decorate();
             this.preparing = false;
-            for (const slot of skus) this.refreshShelf(slot);
             this.pause.getComponent(Sprite).spriteFrame = this.pauseIcon;
             this.refreshClock();
             this.begin();
+            this.furnishings.draw(this.layout, this.state);
             this.refreshMoney();
             this.renderFloor();
             this.checkpoint();
@@ -420,7 +436,7 @@ export class ShopGame extends Component {
         this.dismiss();
         this.hours = new ShopHours(this.state.day);
         this.preparing = true;
-        for (const slot of skus) this.refreshShelf(slot);
+        this.furnishings.draw(this.layout, this.state);
         this.paused = false;
         this.pause.getComponent(Sprite).spriteFrame = this.playIcon;
         this.idleTicket();
@@ -439,38 +455,31 @@ export class ShopGame extends Component {
 
     private idleTicket() {
         const next = this.hours.nextTime(this.state.admitted);
-        this.ticketTitle.string = this.preparing ? (this.hours.weekend ? '周末 · 60 人' : '开门前备货') : this.hours.wave.name + ' · 休息中';
+        this.ticketTitle.string = this.preparing ? (this.hours.weekend ? '周末 · 60 人' : sportsDay(this.state.day) ? '校运会 · 水热销' : '开门前备货') : this.hours.wave.name + ' · 休息中';
         this.ticketLine.string = this.preparing ? '点击后仓进货' : next === closing ? '打烊时间' : '下一位顾客';
         this.ticketValue.string = this.preparing ? (this.state.managed ? '店长自动备货' : this.state.wages ? '开门自动理货' : '点击货架补货') : clockText(next);
     }
 
-    private refreshShelf(slot: Sku, total?: number) {
-        const sku = this.state.shelfProduct(slot);
-        const shelf = this.node.getChildByName('Shelf_' + slot);
-        const count = this.state.onShelf(slot, total);
-        const visual = shelf.getComponent(ShopVisual);
-        visual.part = sku;
-        visual.draw(count, this.state.expanded);
-        shelf.getChildByName('Product').getComponent(Label).string = products[sku].name;
-        const empty = shelf.getChildByName('Empty');
-        empty.active = count === 0;
-        empty.getChildByName('Hint').getComponent(Label).string =
-            (this.preparing || this.state.stock[sku].shelf ? '空架' : '售罄')
-            + (this.state.stock[sku].backroom ? ' · 点补货' : ' · 去进货');
-        shelf.getChildByName('Quantity').getComponent(Label).string = this.state.expanded
-            ? count + '/' + this.state.slotCapacity : count + ' 件';
+    private refreshProduct(sku: Sku, shown?: number) {
+        this.furnishings.draw(this.layout, this.state, shown === undefined ? undefined : { sku, shown });
     }
 
-    private refreshProduct(sku: Sku, total?: number) {
-        for (const slot of skus) {
-            if (this.state.shelfProduct(slot) === sku) this.refreshShelf(slot, total);
-        }
+    private targetShelf(sku: Sku) {
+        const index = targetRack(this.layout, this.state, sku);
+        return this.routes.stops.get(index) ?? { ...this.routes.entrance, facing: 'up' as const };
     }
 
-    private targetShelf(sku: Sku): { y: number; facing: Facing } {
-        const upper = sku === 'water' && this.state.stock.water.shelf > this.state.slotCapacity;
-        const shelf = this.node.getChildByName('Shelf_' + (upper ? 'cola' : sku));
-        return { y: 395 - shelf.position.y / 3, facing: shelf.position.x < 0 ? 'left' : 'right' };
+    private decorate() {
+        if (!this.preparing || this.modal || this.refill) return;
+        this.modal = editLayout(this.node, this.state, saved => {
+            this.dismiss();
+            if (!saved) return;
+            this.bindShop();
+            this.refreshMoney();
+            this.refreshClock();
+            this.idleTicket();
+            this.checkpoint();
+        });
     }
 
     // Introduce each shelf once, then draw demand independently of availability.
@@ -486,7 +495,7 @@ export class ShopGame extends Component {
     private step(dt: number) {
         const changed = this.floor.tick(dt);
         this.hours.tick(dt, this.state.admitted);
-        if (this.floor.visits.length < maxShoppers && this.hours.ready(this.state.admitted)) {
+        if (this.floor.visits.length < this.floor.capacity && this.hours.ready(this.state.admitted)) {
             this.begin();
             return true;
         }
@@ -500,7 +509,7 @@ export class ShopGame extends Component {
         while (this.state.admitted < endCount) this.step(0.1);
         while (this.floor.visits.length) this.floor.tick(0.1);
         this.skipping = false;
-        for (const slot of skus) this.refreshShelf(slot);
+        this.furnishings.draw(this.layout, this.state);
         this.refreshMoney();
     }
 
@@ -517,6 +526,7 @@ export class ShopGame extends Component {
 
     private renderFloor() {
         const { visits } = this.floor;
+        while (this.shoppers.length < visits.length) this.shoppers.push(this.createShopper(this.shoppers.length));
         for (const view of this.shoppers) {
             view.node.active = !!view.visit && visits.indexOf(view.visit) >= 0;
         }
@@ -531,11 +541,14 @@ export class ShopGame extends Component {
             const item = products[v.sku];
             view.held.active = ['pick', 'carry', 'queue', 'checkout'].indexOf(v.stage) >= 0;
             view.bubble.active = false;
-            place(view.bubble, v.stage === 'pay' ? 76 : 20, -21);
+            const pos = pose(v);
+            const bubbleX = v.stage === 'pay' ? (pos.x > 180 ? -36 : 76)
+                : Math.max(-34, Math.min(74, 20 + Math.max(0, 54 - pos.x) - Math.max(0, pos.x - 306)));
+            place(view.bubble, bubbleX, -21);
             if (v.stage === 'enter') this.say(view, '想买' + item.name);
             if (v.stage === 'wait') this.say(view, '还有' + item.name + '吗？');
             if (v.stage === 'pick') this.say(view, item.name + ' −1');
-            if (v.stage === 'miss') this.say(view, this.state.shelfCapacity(v.sku) ? '下次再来' : '没卖可乐了');
+            if (v.stage === 'miss') this.say(view, this.state.shelfCapacity(v.sku) ? '下次再来' : '没卖' + item.name + '了');
             if (v.stage === 'pay') this.say(view, '+' + money(item.price));
         }
         this.animateShoppers();
@@ -547,7 +560,8 @@ export class ShopGame extends Component {
         const v = line[0] || visits.find(v => v.stage === 'wait') || visits[0];
         if (!v) return this.idleTicket();
         const item = products[v.sku];
-        this.ticketTitle.string = '顾客 ' + v.id + (line.length > 1 ? ' · 排队 ' + (line.length - 1) + ' 人' : '');
+        const waiting = line.filter(other => other.desk === v.desk).length - 1;
+        this.ticketTitle.string = '顾客 ' + v.id + (waiting > 0 ? ' · 排队 ' + waiting + ' 人' : '');
         this.ticketLine.string = item.name + ' × 1';
         this.ticketValue.string = '挑选中';
         if (v.stage === 'wait') this.ticketValue.string = this.state.stock[v.sku].backroom
@@ -585,7 +599,7 @@ export class ShopGame extends Component {
         const changed = this.step(Math.min(dt, 0.25));
         if (minute !== this.hours.time) this.refreshClock();
         if (changed) {
-            for (const slot of skus) this.refreshShelf(slot);
+            this.furnishings.draw(this.layout, this.state);
             this.refreshMoney();
             this.renderFloor();
             this.checkpoint();
@@ -600,30 +614,20 @@ export class ShopGame extends Component {
         for (const view of this.shoppers) {
             if (!view.node.active) continue;
             const v = view.visit;
-            const y = positionY(v);
-            const entering = v.stage === 'enter';
-            const left = 168, right = 192;
-            let x = v.facing === 'left' ? left : right;
-            if (entering) {
-                const target = this.targetShelf(v.sku).facing === 'left' ? left : right;
-                x = left + (target - left) * Math.max(0, 1 - Math.abs(y - v.toY) / 42);
-            } else if (v.stage === 'carry' || v.stage === 'exit') {
-                const start = v.stage === 'exit' && v.fromY === 611 ? right
-                    : this.targetShelf(v.sku).facing === 'left' ? left : right;
-                const end = v.stage === 'exit' ? 180 : right;
-                x = start + (end - start) * Math.min(1, (y - v.fromY) / 42);
-            }
+            const { x, y, facing } = pose(v);
             place(view.node, x, y);
-            if (entering && y < 610) view.bubble.active = false;
-            const moving = v.fromY !== v.toY && v.elapsed < v.seconds;
+            const scale = Math.min(0.8, this.routes.cell / 48);
+            view.node.setScale(scale, scale, 1);
+            if (v.stage === 'enter' && v.elapsed > 0.65) view.bubble.active = false;
+            const moving = v.path && v.path.length > 1 && v.elapsed < v.seconds;
             const frame = moving ? Math.floor(v.elapsed * 10) % 4 : 0;
-            const row = { down: 0, left: 1, right: 2, up: 3 }[v.facing];
+            const row = { down: 0, left: 1, right: 2, up: 3 }[facing];
             const appearance = (v.id - 1) % (this.walk.length / 12 - (this.state.wages ? 1 : 0));
             const sprite = appearance * 12 + row * 3 + [1, 0, 1, 2][frame];
             if (view.frame === sprite) continue;
             view.frame = sprite;
             view.character.spriteFrame = this.walk[sprite];
-            place(view.held, v.facing === 'left' ? 7 : 33, frame % 2 ? 36 : 34);
+            place(view.held, facing === 'left' ? 7 : 33, frame % 2 ? 36 : 34);
         }
     }
 
@@ -668,7 +672,7 @@ export class ShopGame extends Component {
             navigate: (next, sku) => this.details(next, sku),
             onPurchase: () => {
                 this.refreshMoney();
-                for (const sku of skus) this.refreshShelf(sku);
+                this.furnishings.draw(this.layout, this.state);
                 this.redirectAfterRefill();
                 this.checkpoint();
             },

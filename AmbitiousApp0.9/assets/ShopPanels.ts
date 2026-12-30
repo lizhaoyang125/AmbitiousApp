@@ -70,9 +70,9 @@ export function openPanel(root: Node, shop: ShopState, target: Panel, actions: P
         box(20, 246, 244, 1, '#c7ad83');
         const rows: [string, number][] = [['销售收入', shop.revenue], ['已售成本', shop.cost],
             ['销售毛利', shop.gross], ['漏单少赚（估算）', shop.missedGross], ['进货支出', shop.spending]];
-        if (shop.day >= 3) rows.push(shop.wages ? [shop.managed ? '店长工资' : '理货工资', shop.wages] : ['扩容支出', shop.investment]);
+        if (shop.day >= 3 || shop.investment) rows.push(shop.wages ? [shop.managed ? '店长工资' : '理货工资', shop.wages] : ['装修支出', shop.investment]);
         if (shop.branchPayment) rows.push(['分店拨款', shop.branchPayment]);
-        if (shop.wages && shop.investment) rows.push(['扩容支出', shop.investment]);
+        if (shop.wages && shop.investment) rows.push(['装修支出', shop.investment]);
         rows.forEach(([label, value], i) => {
             const y = 261 + i * (rows.length > 5 ? 22 : 25);
             caption(card, 'Key' + i, 91, y, 156, 15, label, ink);
@@ -86,7 +86,7 @@ export function openPanel(root: Node, shop: ShopState, target: Panel, actions: P
     const stock = shop.stock[sku];
     const max = shop.restockLimit(sku);
     const capacity = shop.shelfCapacity(sku);
-    caption(card, 'Title', 142, 26, 252, 20, item.name + (capacity > shop.slotCapacity ? ' · 两架合计' : ' · 货架'), cream);
+    caption(card, 'Title', 142, 26, 252, 20, item.name + ' · 货架合计', cream);
     const rows = [
         ['架上 / 容量', stock.shelf + ' / ' + capacity],
         ['后仓库存', stock.backroom + ' 件'],

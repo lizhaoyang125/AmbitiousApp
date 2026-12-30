@@ -42,7 +42,7 @@ export function skipDialog(root: Node, hours: ShopHours, shop: ShopState, finish
 
 export function shelfDialog(root: Node, shop: ShopState, finish: (change: boolean) => void) {
     const { from, to, returning, space, shortage, allowed } = shop.shelfChange();
-    const { modal, card, box } = dayCard(root, 'ShelfChange', 430, '开门前  ·  调整左上货架');
+    const { modal, card, box } = dayCard(root, 'ShelfChange', 430, '开门前  ·  调整可乐区');
     const water = to === 'water';
     caption(card, 'Outlook', 163, 79, 300, 16, sportsDay(shop.day)
         ? '今日校运会，预计 28 人买水、2 人买可乐' : '今天客流正常，四种商品都有人买', ink);
@@ -55,12 +55,12 @@ export function shelfDialog(root: Node, shop: ShopState, finish: (change: boolea
     });
     caption(card, 'Arrow', 163, 154, 30, 22, '→', ink);
     caption(card, 'Capacity', 163, 228, 300, 16, water
-        ? '水架合计可放 ' + (shop.slotCapacity * 2) + ' 瓶，可乐暂停销售'
-        : '矿泉水和可乐各有一架，各放 ' + shop.slotCapacity + ' 瓶');
+        ? '水架合计可放 ' + (shop.slots.water + shop.slots.cola) + ' 瓶，可乐暂停销售'
+        : '矿泉水可放 ' + shop.slots.water + ' 瓶，可乐可放 ' + shop.slots.cola + ' 瓶');
     caption(card, 'Return', 163, 258, 300, 15, products[from].name + '退仓 ' + returning + ' 瓶    后仓空位 ' + space + ' 格', ink);
     box(14, 282, 298, 64, shortage ? '#f8dcb9' : '#f6e9c6');
     caption(card, 'Notice', 163, 300, 290, 15, shortage ? '还差 ' + shortage + ' 个仓位，暂时无法换架'
-        : water ? '想买可乐的顾客会空手离开' : '换回可乐架后，水架容量减半', orange);
+        : water ? '想买可乐的顾客会空手离开' : '可乐区将停止陈列矿泉水', orange);
     caption(card, 'Guide', 163, 326, 290, 14, shortage ? '可先给其他货架补货，腾出后仓空间'
         : shop.wages ? '换架免费，开门后自动补货' : '换架免费，之后需手动补货', ink);
     button(card, 'Cancel', 88, 386, 132, '保持原样', () => finish(false), 'quiet');
@@ -72,10 +72,10 @@ export function shelfDialog(root: Node, shop: ShopState, finish: (change: boolea
 export function investmentDialog(root: Node, shop: ShopState, portrait: SpriteFrame,
                                  finish: (option?: Investment | 'cancel') => void) {
     const active = shop.wages > 0;
-    const { modal, card, box } = dayCard(root, 'Investment', 542, active ? '今日排班' : '第一笔投资  ·  二选一');
+    const { modal, card, box } = dayCard(root, 'Investment', 542, active || shop.layout ? '今日排班' : '第一笔投资  ·  二选一');
     caption(card, 'Balance', 163, 79, 300, 17, '可用现金  ' + money(shop.cash), ink);
     const options: Investment[] = ['shelves', 'clerk'];
-    let selected: Investment = active || shop.cash < expansionCost ? 'clerk' : 'shelves';
+    let selected: Investment = active || shop.layout || shop.cash < expansionCost ? 'clerk' : 'shelves';
     const preview = caption(card, 'Preview', 163, 423, 300, 16, '');
     const guide = caption(card, 'Guide', 163, 452, 300, 14, '', ink);
     const choices = options.map((option, i) => {
@@ -83,7 +83,7 @@ export function investmentDialog(root: Node, shop: ShopState, portrait: SpriteFr
         const shelves = option === 'shelves';
         const name = shelves ? '货架扩容' : '兼职理货员';
         caption(row, 'Title', 98, 25, 164, 18, name);
-        caption(row, 'Cost', 234, 25, 110, 16, shelves ? money(expansionCost) + ' 一次' : money(dailyWage) + ' / 天', orange);
+        caption(row, 'Cost', 234, 25, 110, 16, shelves ? shop.layout ? '独立升级' : money(expansionCost) + ' 一次' : money(dailyWage) + ' / 天', orange);
         const icon = part(row, 'Icon', 44, 83, 60, 74);
         if (shelves) {
             const draw = paint(icon);
@@ -100,11 +100,12 @@ export function investmentDialog(root: Node, shop: ShopState, portrait: SpriteFr
             sprite.sizeMode = Sprite.SizeMode.CUSTOM;
             sprite.spriteFrame = portrait;
         }
-        const lines = shelves ? ['每架 6 件增至 ' + expandedCapacity + ' 件', '永久生效，仍需手动补货', '扩容后不能再雇理货员']
+        const lines = shelves && shop.layout ? ['已启用自定义布局', '请在「装修布局」中', '选择单个货架升级']
+            : shelves ? ['每架 6 件增至 ' + expandedCapacity + ' 件', '永久生效，仍需手动补货', '整店扩容后不能再雇理货员']
             : ['架上剩 ' + lowStock + ' 件及以下就补货', '只搬后仓现货，快进也有效', '次日自动续排，开门前可取消'];
         lines.forEach((line, j) => caption(row, 'Rule' + j, 181, 56 + j * 28, 214, 14, line, ink));
         row.on(Node.EventType.TOUCH_END, () => {
-            if (active) return;
+            if (active || (shop.layout && shelves)) return;
             selected = option;
             refresh();
         });
@@ -165,7 +166,7 @@ function comparisonPage(root: Node, report: DayReport, back: () => void, full = 
     }
     const customers = report.sold + report.missed;
     caption(card, 'Basis', 163, 129, 300, 14, '同一批 ' + customers + ' 位顾客  ·  '
-        + (trial ? '开门时四架全满，全天不补货' : '左上架按原数量换货，缺货少摆'), ink);
+        + (trial ? '开门时货架全满，全天不补货' : '可乐区按原数量换货，缺货少摆'), ink);
     caption(card, 'Rules', 163, 152, 302, 13, trial ? '假设备货充足，统一按临时进价试算'
         : report.wages ? '两种摆法均按同一批进货自动补货' : '按当天进货和补货顺序推算，受库存和架位限制', ink);
 
@@ -209,7 +210,7 @@ export function settlement(root: Node, report: DayReport, previous: DayReport | 
                            archive?: { first: number; count: number; show: (day: number) => void; week: () => void }, store = '') {
     const title = store ? store + ' · 第 ' + report.day + ' 天小票' : '第 ' + report.day + ' 天  ·  ' + (archive ? '历史小票' : '打烊小票');
     const canCompare = report.day > 1;
-    const detailed = report.day >= 3 && report.manualFills !== undefined;
+    const detailed = (report.day >= 3 || !!report.investment) && report.manualFills !== undefined;
     const extra = detailed ? 90 : 0;
     const { modal, card, box } = dayCard(root, archive ? 'History' : 'Settlement', 606 + extra, title, canCompare);
     if (canCompare) button(card, 'Compare', 260, 27, 106, '换架对比 ›', () => {
@@ -235,9 +236,9 @@ export function settlement(root: Node, report: DayReport, previous: DayReport | 
     ];
     if (detailed) {
         if (report.wages) rows.splice(2, 0, [report.managed ? '店长工资' : '理货工资', report.wages]);
-        else rows.splice(5, 0, [report.slotCapacity === expandedCapacity ? '货架扩容' : '投资支出', report.investment]);
+        else rows.splice(5, 0, [report.capacities ? '装修支出' : report.slotCapacity === expandedCapacity ? '货架扩容' : '投资支出', report.investment]);
         if (report.branchPayment) rows.splice(rows.length - 1, 0, ['分店拨款', report.branchPayment]);
-        if (report.wages && report.investment) rows.splice(rows.length - 1, 0, ['货架扩容', report.investment]);
+        if (report.wages && report.investment) rows.splice(rows.length - 1, 0, ['装修支出', report.investment]);
         const expense = (r: DayReport) => (r.branchPayment || 0) + r.rent + r.spending + (r.wages || 0) + (r.investment || 0);
         caption(card, 'Work', 163, 529, 300, 15, '手动补货 ' + report.manualFills + ' 次    自动补货 ' + report.autoFills + ' 次');
         const delta = (n: number) => (n > 0 ? '+' : '') + n;

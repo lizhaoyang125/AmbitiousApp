@@ -15,7 +15,10 @@ function schedule(weekend: boolean, random?: () => number, alreadyAdmitted = 0) 
     const arrivals: number[] = [];
     for (const wave of periods) {
         const interval = (wave.end - wave.start) / wave.visitors;
-        // Keep each wave's headcount. Mix lone shoppers with short bursts of two or three.
+        // Keep each wave's headcount. A rush can now fill a long aisle.
+        const peak = wave.visitors >= 15;
+        const offset = Math.max(0, alreadyAdmitted - arrivals.length);
+        const openingGroup = random ? (peak ? 6 : 5) + Math.floor(random() * 2) : 1;
         for (let i = 0; i < wave.visitors;) {
             let time = wave.start + i * interval;
             if (!random || arrivals.length < alreadyAdmitted) {
@@ -24,12 +27,16 @@ function schedule(weekend: boolean, random?: () => number, alreadyAdmitted = 0) 
                 continue;
             }
             const first = i === 0 || arrivals.length === alreadyAdmitted;
-            const size = Math.min(wave.visitors - i, first
-                ? 2 + Math.floor(random() * 2) : 1 + Math.floor(random() * 3));
-            if (!first) time += (random() - 0.5) * interval * 0.8;
+            const size = Math.min(wave.visitors - i, first ? openingGroup : 1 + Math.floor(random() * (peak ? 4 : 2)));
+            if (!first) {
+                // Spread the remaining visitors across the wave instead of leaving a long gap.
+                const remaining = wave.visitors - offset - openingGroup;
+                const slot = (wave.end - wave.start - offset * interval) / (remaining + 1);
+                time = wave.start + offset * interval + slot * (i - offset - openingGroup + 1 + (random() - 0.5) * 0.5);
+            }
             arrivals.push(time);
             for (let j = 1; j < size; j++) {
-                time += 1.5 + random() * 2.4;
+                time += 0.9 + random() * 0.75;
                 arrivals.push(time);
             }
             i += size;
