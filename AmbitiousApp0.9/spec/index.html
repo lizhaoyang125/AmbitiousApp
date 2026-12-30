@@ -41,12 +41,36 @@ section{padding:50px 0;border-bottom:1px solid #cfd6c5}h2{font-size:clamp(24px,2
 @media(max-width:780px){nav{flex-wrap:wrap;gap:6px 14px}.art-view{grid-template-columns:1fr}.art-view figure{padding:12px}.art-tabs{gap:6px}.art-tabs button{font-size:14px;padding:6px 11px}header .wrap{align-items:flex-start;flex-direction:column;padding:12px 0;gap:10px}}
 @media(max-width:480px){nav{display:grid;grid-template-columns:repeat(3,1fr);gap:5px 15px}.art-tabs{justify-content:space-between}.art-tabs button{padding:6px 9px}}
 @media print{.art-view[hidden]{display:grid!important}.art-view{margin-top:10px}.art-tabs,.art-copy a{display:none}.art-view figure{padding:10px}.art-copy{padding:14px}}
+#trial{padding-top:36px}
+#trial .bar{flex-wrap:wrap;gap:10px;margin:8px 0}
+#trial .bar h2{margin:0}
+#trial .trial-toggle{display:flex;gap:6px;flex-wrap:wrap}
+#trial button{font-size:14px;padding:6px 13px}
+#trial-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:20px 0 12px}
+#trial-summary article{background:var(--paper);border:1px solid var(--line);padding:16px 20px;border-radius:10px}
+#trial-summary h3{font-size:16px}
+#trial-summary b{font:700 30px/1.55 var(--mono)}
+#trial-summary p{font-size:14px;color:var(--quiet);margin:0}
+.trial-gain{color:#266042}.trial-loss{color:var(--orange)}
+.trial-scroll{margin:12px 0 20px;overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--paper)}
+#trial table{min-width:670px;width:100%;border-collapse:collapse;text-align:right;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#trial th,#trial td{padding:8px 14px;border-bottom:1px solid #e1e4d6}
+#trial thead{background:var(--green);color:var(--paper)}
+#trial th:first-child{ text-align:center }
+#trial th[scope=rowgroup]{background:#eef1e3}
+#trial-daily tr:nth-child(3n){border-bottom:2px solid #c7d1ba}
+#trial tbody tr:hover{background:#f8efda}
+#trial a{color:var(--orange);text-decoration:underline;text-underline-offset:4px}
+#trial details{margin:14px 0 26px;color:var(--quiet);font-size:15px}
+#trial summary{cursor:pointer;font-weight:bold;color:var(--ink)}
+#trial details p{margin-top:7px}
+@media(max-width:850px){#trial-summary{grid-template-columns:1fr;gap:8px}#trial-summary article{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0 6px;padding:10px 14px}#trial-summary b{font-size:21px}#trial-summary p{grid-column:span 2}#trial th,#trial td{padding:6px 9px}#trial table{min-width:555px;font-size:14px}#trial th[scope=rowgroup],#trial-investment th{position:sticky;left:0;background:#eef1e3}}
 </style>
 </head>
 <body id="top">
 <header><div class="wrap">
 <a href="#top" class="brand"><svg width="29" height="26" viewBox="0 0 29 26" aria-hidden="true" shape-rendering="crispEdges"><path fill="#fff5d8" d="M3 3h23v21H3z"/><path fill="#df663d" d="M3 2h5v9H0V7h3zm9 0h5v9h-5zm9 0h5v5h3v4h-8z"/><path fill="#28493a" d="M6 14h9v6H6zm12 0h5v10h-5z"/></svg><span>AMBITIOUS APP <b>0.9</b></span></a>
-<nav aria-label="文档导航"><a href="#scope">重做范围</a><a href="#design">美术方案</a><a href="#days">前三天</a><a href="#choice">补货试算</a><a href="#todo">开发待办</a><a href="#decisions">待确认</a></nav>
+<nav aria-label="文档导航"><a href="#scope">重做范围</a><a href="#design">美术方案</a><a href="#trial">三天实测</a><a href="#choice">补货试算</a><a href="#todo">开发待办</a><a href="#decisions">待确认</a></nav>
 </div></header>
 <main>
 <div class="hero"><div class="wrap">
@@ -77,22 +101,64 @@ section{padding:50px 0;border-bottom:1px solid #cfd6c5}h2{font-size:clamp(24px,2
 <path fill="#88a578" d="M63 155h24v3H63zm29 0h9v3h-9zm105 5h26v3h-26zm31 0h6v3h-6z"/>
 </svg></figure>
 </div></div>
-<div class="strip"><div class="wrap"><div><small>当前阶段</small><strong>首笔交易已跑通</strong></div><div><small>首轮试玩规模</small><strong>1 家店 / 4 种货 / 1 类顾客</strong></div><div><small>下一步</small><strong>A04 · 缺货与补货</strong></div><div><small>开发环境</small><strong>Cocos Creator 3.8.8</strong></div></div></div>
+<div class="strip"><div class="wrap"><div><small>当前阶段</small><strong>Web Mobile 竖屏包已验证</strong></div><div><small>当前试玩规模</small><strong>2 家店 / 4 种货 / 1 类顾客</strong></div><div><small>下一步</small><strong>手机实机试玩与引导检查</strong></div><div><small>开发环境</small><strong>Cocos Creator 3.8.8</strong></div></div></div>
 <div class="wrap">
 <section id="scope">
-<div class="idx">01　/　重做范围</div><h2>第一瓶可乐，从取货到收款</h2>
+<div class="idx">01　/　重做范围</div><h2>从早上开门到晚上对账</h2>
 <p class="intro">在 Cocos Creator 中预览 assets/Shop.scene，首位顾客会自动进店。取货时可乐从 6 瓶减到 5 瓶，到收银台付款后现金从 ¥1,000 增至 ¥1,005，毛利增加 ¥2。点货架看库存和价格，点收银台或小票看当日流水。</p>
-<p class="intro">四种商品各上架 6 件，后仓各存 12 件。顾客离店后点「下一位」继续卖可乐，卖空后停止。打开详情时顾客会等你，关闭后恢复原来的暂停状态。当前时钟固定在 08:00，重新预览会重置库存和账目。</p>
+<p class="intro">四种商品各上架 6 件，后仓各存 12 件，共用 100 件仓容。顾客自动逐位进店。首日前四位各买一种，首位买可乐，之后三位的购买顺序随机。第五位起，每位独立随机选择商品，即使货架已空也会来找。营业时间暂定 08:00–20:00。打烊后可进入次日备货。用同一浏览器和预览地址重新打开，可以接着经营。</p>
 <div class="columns">
 <article class="panel"><h3><span class="tag confirmed">已确认</span>全局沿用简约像素小店风格</h3>
-<p>深绿顶栏、奶油底、橙白雨棚、方格地面、木货架和像素人物。所有页面共用按钮与弹窗样式，先保证读得清、点得准，后期再细化美术。</p>
+<p>深绿顶栏、奶油底、橙白雨棚、浅色木地板、木货架和像素人物。货架详情、当日流水和美术署名共用一套弹窗样式。</p>
+<p><a class="secondary" href="shop-preview.png" target="_blank" rel="noopener">查看实际游戏画面 ↗</a></p>
 <div class="palette" aria-label="主题配色"><i style="background:#28493a" title="#28493A"></i><i style="background:#d9e4ce" title="#D9E4CE"></i><i style="background:#fff5d8" title="#FFF5D8"></i><i style="background:#efdbac" title="#EFDBAC"></i><i style="background:#df663d" title="#DF663D"></i><i style="background:#855238" title="#855238"></i></div>
 </article>
-<article class="panel"><h3><span class="tag">首版建议</span>开局直接站在店里</h3>
-<p>画面中心留给顾客、货架和收银台。顶栏只放时间、现金、当日毛利和暂停。点货架就能看到架上余量、后仓库存和可执行的操作。</p>
-<p>缺货时让顾客说“还有水吗？”后仓有货就提示补货，两处都空才引导进货。员工、产业和贷款入口先隐藏。</p></article>
+<article class="panel"><h3><span class="tag">试玩提示</span>卖空前就能补货</h3>
+<p>临时采购时，点「后仓 · 进货」，用加减键或「+6」组合采购，确认前核对总价、付款后余额和剩余仓位。临时进货立即入仓，不改变销售毛利。理货员当班时会给低库存商品补货。点货架用加减键选数量并确认，或点「一键补满」。后仓不足时可以「全部上架」。补货只移动库存，不扣现金。</p>
+<p>没有理货员时，若货架空了、后仓有货，顾客会等 4 秒。打开面板或暂停时停止计时。后仓也空了，可从空货架进入进货面板，到货后点「去补货」手动上架。超时未补，顾客空手离店。漏单少赚的毛利单独估算，不冲减现金。<br><a class="secondary" href="shop-waiting.png" target="_blank" rel="noopener">顾客等待 ↗</a>　<a class="secondary" href="shop-restock.png" target="_blank" rel="noopener">补货面板 ↗</a>　<a class="secondary" href="shop-ledger.png" target="_blank" rel="noopener">漏单流水 ↗</a></p></article>
 </div>
-<p class="stamp">旧版评审里，主页入口多，玩家很难找到第一笔生意。货架、收银与日结也没有串起来。0.9 的第一项验收就是让同一笔销售在这三处都对得上。</p>
+<div class="account"><strong>校运会前，换掉可乐架吗？</strong>
+<p>第 1 天的打烊小票会预告校运会。第 2 天有 28 人买水、2 人买可乐，另有 10 人买薯片、10 人买面包。开门前点「调整货架」，可以保持原样，或把左上角的可乐架换成水架。</p>
+<p>换架免费。旧货全部退回后仓，仓位不够时会提示还差几格。确认后再点「一键补满」，两架合计最多摆 12 瓶水。买可乐的顾客仍会来，没买到就计入漏单。第 3 天客流恢复正常，开门前可以换回可乐架。</p>
+<p><a class="secondary" href="shop-forecast.png" target="_blank" rel="noopener">打烊预告 ↗</a>　<a class="secondary" href="shop-change.png" target="_blank" rel="noopener">换架确认 ↗</a>　<a class="secondary" href="shop-double.png" target="_blank" rel="noopener">双水架 ↗</a>　<a class="secondary" href="shop-blocked.png" target="_blank" rel="noopener">仓位不足 ↗</a></p>
+</div>
+<div class="account"><strong>同一批顾客，双水架一定更赚钱吗？</strong>
+<p>从第 2 天起，在打烊小票或历史小票右上角点「换架对比」。两种摆法都用这一天的顾客需求。页面只读，推算结果不计入实际账本。</p>
+<p><b>当天复盘</b>　对照小票上的实际销量和另一种摆法的推算结果。假设开门时左上架按原瓶数换货，库存不足则少摆。营业中按原顺序进货、按相同商品和数量尝试补货，受后仓库存和货架容量限制。若另一种摆法仓位不足，或旧存档缺少完整记录，只展示满架试算。</p>
+<p><b>满架试算</b>　假设两种摆法开门前都备足货，四架全满，全天不再补货。校运会当天双水架多卖 6 瓶水、少卖 2 瓶可乐，毛利从 ¥40 增至 ¥42。</p>
+<p>换个补货节奏，结果会变。一次试玩中，开门前有 18 瓶水，保留可乐架，前两波结束后分别补了 5 瓶和 6 瓶水。当天毛利 ¥51。按同样操作推算，双水架只多卖 1 瓶水、少卖 2 瓶可乐，毛利降至 ¥48。</p>
+<p><a class="secondary" href="shop-compare-receipt.png" target="_blank" rel="noopener">小票入口 ↗</a>　<a class="secondary" href="shop-compare-replay.png" target="_blank" rel="noopener">当天复盘 ↗</a>　<a class="secondary" href="shop-compare-full.png" target="_blank" rel="noopener">满架试算 ↗</a></p>
+</div>
+<div class="account"><strong>第 3 天起，开门前可选「第一笔投资」</strong>
+<p>可暂不投资。两条路线不能同时生效，下列价格用于首轮试玩。</p>
+<p><b>扩容货架</b>　一次支付 ¥120，所有货架由 6 件提升到 8 件，双水架合计 16 瓶。永久生效，仍需手动补货，扩容后不能再雇用理货员。扩容款从现金中扣除，单列为投资支出，不冲减销售毛利或当天经营利润。</p>
+<p><b>兼职理货员</b>　每天 ¥12，营业时遇到架上只剩 2 件或更少的商品，会用后仓现货尽量补满，缺货不会代购。确认时预扣当天工资，次日余额充足时自动续排。开门前点「今日排班」可取消并退回当日工资，再选择扩容。工资计入当天经营费用。</p>
+<p>第 3 天起，小票分别列出手动与自动补货次数，并和前一天比较漏单、手动补货和总支出。支出合计包括进货、日租、工资和扩容款。下图来自两次独立试玩，顾客需求不同。</p>
+<p><a class="secondary" href="shop-invest-options.png" target="_blank" rel="noopener">投资选择 ↗</a>　<a class="secondary" href="shop-invest-shelves.png" target="_blank" rel="noopener">扩容货架 ↗</a>　<a class="secondary" href="shop-invest-worker.png" target="_blank" rel="noopener">员工补货 ↗</a>　<a class="secondary" href="shop-invest-shelf-result.png" target="_blank" rel="noopener">扩容小票 ↗</a>　<a class="secondary" href="shop-invest-staff-result.png" target="_blank" rel="noopener">理货小票 ↗</a></p>
+</div>
+<div class="account" id="weekly"><strong>周日看周报，周一收批发货</strong>
+<p>第 1 天是周一。每逢周日打烊，点小票下方的「查看周报与订货」，可以按商品查看一周销量、漏单和周末余货，再决定是否订货。历史小票里的周日报表可随时回看。</p>
+<p><b>批发每箱 5 件，价格暂按临时进价的八折。</b> 下单时显示两种进价、节省金额、到货后的余额和仓位。周日可以撤单。后仓共 100 格，超容或预留次日理货工资后现金不足时，整单不能提交。选择「不订货」可直接进入次日备货。</p>
+<p>周一开门前一次性扣款并送入后仓，进货记录可查。营业中仍能按原价临时进货。每种商品按先进先出计算销售成本，原价库存卖完后才开始按批发价计算毛利。</p>
+<p>一次试玩中，四种商品各订 2 箱，共 40 件。临时采购要 ¥110，批发支付 ¥88，节省 ¥22。周末现金 ¥1,091，扣货款和 ¥12 理货工资后剩 ¥991。</p>
+<p><a class="secondary" href="shop-week-alt-week.png" target="_blank" rel="noopener">经营周报 ↗</a>　<a class="secondary" href="shop-week-alt-order.png" target="_blank" rel="noopener">批发订货 ↗</a>　<a class="secondary" href="shop-week-overflow.png" target="_blank" rel="noopener">超仓提示 ↗</a>　<a class="secondary" href="shop-week-alt-receipt.png" target="_blank" rel="noopener">周一到货 ↗</a>　<a class="secondary" href="shop-week-alt-settled.png" target="_blank" rel="noopener">混合库存日结 ↗</a></p></div>
+<div class="account"><strong>自动续玩与历史小票</strong>
+<p>进货、补货、成交和日结后自动保存。即使顾客已拿货还没付款，重新打开也会接着结账。未确认的采购单不会保留。</p>
+<p>从第 2 天起，点收银台打开流水，再点「历史小票」就能逐日翻看结算。查看旧小票不会改变今天的账目。</p>
+<p>进度只保存在当前浏览器的本地存储中。请使用同一浏览器用户和相同的预览地址（包括端口）。清除网站数据会删除存档。</p>
+<p><a class="secondary" href="shop-history-entry.png" target="_blank" rel="noopener">流水入口 ↗</a>　<a class="secondary" href="shop-history.png" target="_blank" rel="noopener">历史小票 ↗</a></p>
+</div>
+<div class="account"><strong>一天四波客流，打烊前处理完最后一位顾客</strong>
+<p>08:00、11:00、14:00、17:00 四波客流，工作日依次为 10、15、10、15 人，周六和周日增加到 12、18、12、18 人，每周共 370 人。正常速度下约 8 分钟过一天。暂停或打开面板会停表。点收银台下方的「下一波」可以快进，最后一波可以直接快进到打烊。确认后会处理当前顾客和本波余下的订单，缺货计漏单。已排班的理货员在快进时也会补货。</p>
+<p>20:00 停止进客，最后一位离店后出小票。日租 ¥80 每天只扣一次。打烊现金和库存带入次日，开门前可进货、补货，点「开门营业」后才开始接客。</p>
+<p><a class="secondary" href="shop-skip.png" target="_blank" rel="noopener">快进确认 ↗</a>　<a class="secondary" href="shop-prep.png" target="_blank" rel="noopener">次日备货 ↗</a></p>
+</div>
+<div class="columns">
+<article class="panel"><h3>同一批 50 人，全程不补货</h3><p>初始 24 件全部卖完，漏了 26 单。收入 ¥114，已售成本 ¥66，毛利 ¥48。扣除日租后亏损 ¥32。当天没有进货，打烊现金仍有 ¥1,034。</p><p><a class="secondary" href="shop-no-restock.png" target="_blank" rel="noopener">查看小票 ↗</a></p></article>
+<article class="panel"><h3>架上不足 3 件时从后仓补满</h3><p>测试脚本模拟玩家在顾客离店后补货。相同需求下 50 单全部成交，收入 ¥247，已售成本 ¥144，毛利 ¥103。扣除日租后盈利 ¥23，打烊现金 ¥1,167。</p><p><a class="secondary" href="shop-settlement.png" target="_blank" rel="noopener">查看小票 ↗</a></p></article>
+</div>
+<div class="account"><strong>试一笔混合采购</strong>开局买 6 瓶可乐和 2 包薯片，实付 ¥26。现金从 ¥1,000 降至 ¥974，后仓从 48 件增至 56 件，还能放 44 件。之后卖出一瓶可乐，现金升至 ¥979，销售毛利为 ¥2。点后仓的「进货记录」可逐笔核对，取消或超出现金、仓容时整笔不入账。
+<p><a class="secondary" href="shop-purchase.png" target="_blank" rel="noopener">进货预览 ↗</a>　<a class="secondary" href="shop-receipt.png" target="_blank" rel="noopener">到货小票 ↗</a>　<a class="secondary" href="shop-spending.png" target="_blank" rel="noopener">进货后流水 ↗</a></p></div>
 </section>
 <section id="design">
 <div class="idx">02　/　美术方案</div><h2><span style="display:inline-block">用现有像素素材搭店，</span><span style="display:inline-block">补齐现代商品</span></h2>
@@ -100,11 +166,11 @@ section{padding:50px 0;border-bottom:1px solid #cfd6c5}h2{font-size:clamp(24px,2
 <div class="art-tabs" role="group" aria-label="选择素材类别"><button type="button" aria-controls="inside" aria-pressed="true" data-art="inside">店内</button><button type="button" aria-controls="people" aria-pressed="false" data-art="people">人物</button><button type="button" aria-controls="outside" aria-pressed="false" data-art="outside">街景</button><button type="button" aria-controls="controls" aria-pressed="false" data-art="controls">界面</button><button type="button" aria-controls="faces" aria-pressed="false" data-art="faces">头像</button></div>
 <article class="art-view" id="inside" aria-labelledby="art-inside">
 <figure><div class="crop"><img src="../../素材/SuperRetroWorld_InteriorPack_Full/atlas_16x.png" alt="地板、木桌、柜子和室内绿植"></div></figure>
-<div class="art-copy"><div class="day">01　/　INTERIOR PACK</div><h3 id="art-inside">先铺地板，再摆家具</h3><p>用浅色地板划出顾客通道，墙边放木柜和盆栽，入口旁留出收银区。木桌可以临时代替柜台，陈列商品的货架另做。</p>
+<div class="art-copy"><div class="day">01　/　INTERIOR PACK</div><h3 id="art-inside">木地板、窗边绿植与收银区</h3><p>小满便利店已铺设浅色木地板，砖墙两侧各开一扇窗。后仓旁摆放货箱，入口铺了橙色地垫，木桌与定制收银机组成收银台。</p>
 <code>SuperRetroWorld_InteriorPack_Full/atlas_16x.png</code><a href="../../素材/SuperRetroWorld_InteriorPack_Full/atlas_16x.png" target="_blank" rel="noopener">查看完整图集 ↗</a></div></article>
 <article class="art-view" id="people" aria-labelledby="art-people">
 <figure><div class="crop"><img src="../../素材/SuperRetroWorld_CharacterPack_Full/sprite_split/character_1/character_1_frame16x20.png" alt="第 1 号角色四方向行走图"><img src="../../素材/SuperRetroWorld_CharacterPack_Full/sprite_split/character_2/character_2_frame16x20.png" alt="第 2 号角色四方向行走图"><img src="../../素材/SuperRetroWorld_CharacterPack_Full/sprite_split/character_5/character_5_frame16x20.png" alt="第 5 号角色四方向行走图"><img src="../../素材/SuperRetroWorld_CharacterPack_Full/sprite_split/character_17/character_17_frame16x20.png" alt="第 17 号角色四方向行走图"><img src="../../素材/SuperRetroWorld_CharacterPack_Full/sprite_split/character_19/character_19_frame16x20.png" alt="第 19 号角色四方向行走图"><img src="../../素材/SuperRetroWorld_CharacterPack_Full/sprite_split/character_23/character_23_frame16x20.png" alt="第 23 号角色四方向行走图"></div></figure>
-<div class="art-copy"><div class="day">02　/　CHARACTER PACK</div><h3 id="art-people">从 32 个角色里挑普通顾客</h3><p>先用 01 号跑通进店、选货、付款和离店。每张 48 × 80 的独立图按 3 列、4 行切分，每帧 16 × 20。首轮只做一种购买行为，外观可以不同。</p>
+<div class="art-copy"><div class="day">02　/　CHARACTER PACK</div><h3 id="art-people">四位顾客轮流进店</h3><p>48 × 80 的角色图按 3 列、4 行切成 12 帧，每帧 16 × 20。01、02、05、17 号角色沿通道往返，面向目标货架取货，朝右付款。手里的商品随需求变化，付款后移除。</p>
 <code>SuperRetroWorld_CharacterPack_Full/sprite_split/character_1/character_1_frame16x20.png</code><a href="../../素材/SuperRetroWorld_CharacterPack_Full/sprite_split/character_1/character_1_frame16x20.png" target="_blank" rel="noopener">查看 01 号角色 ↗</a></div></article>
 <article class="art-view" id="outside" aria-labelledby="art-outside">
 <figure><div class="crop"><img src="../../素材/SuperRetroWorld_MarketPack_Full/atlas_16x.png" alt="彩色雨棚、蔬果摊位和商铺门面"></div></figure>
@@ -112,23 +178,23 @@ section{padding:50px 0;border-bottom:1px solid #cfd6c5}h2{font-size:clamp(24px,2
 <code>SuperRetroWorld_MarketPack_Full/atlas_16x.png</code><a href="../../素材/SuperRetroWorld_MarketPack_Full/atlas_16x.png" target="_blank" rel="noopener">查看完整图集 ↗</a></div></article>
 <article class="art-view" id="controls" aria-labelledby="art-controls">
 <figure><div class="crop"><img src="../../素材/16x16/Modern_UI_Style_1.png" alt="暖棕色界面按钮和功能图标"></div></figure>
-<div class="art-copy"><div class="day">04　/　MODERN UI</div><h3 id="art-controls">沿用深绿主按钮，搭配暖棕图标</h3><p>优先选 Style 1 的确认、取消、设置和加减图标。采购数量旁用加减按钮，后仓容量用进度条。关键操作保留中文标签。</p>
+<div class="art-copy"><div class="day">04　/　MODERN UI</div><h3 id="art-controls">深绿顶栏，搭配暖棕图标</h3><p>顶栏采用 Style 1 的金币、暂停和继续图标。确认补货、关闭等操作保留中文标签。点店铺招牌右侧的「署名」可以查看美术作者。</p>
 <code>16x16/Modern_UI_Style_1.png</code><a href="../../素材/16x16/Modern_UI_Style_1.png" target="_blank" rel="noopener">查看完整图集 ↗</a></div></article>
 <article class="art-view" id="faces" aria-labelledby="art-faces">
 <figure><div class="crop"><img src="../../素材/16x16/Portrait_Generator/Hairstyles/PG_Hairstyle_01_1.png" alt="头像发型图层"><img src="../../素材/16x16/Portrait_Generator/Accessories/PG_Accessory_04_Snapback_1.png" alt="棒球帽图层"></div></figure>
 <div class="art-copy"><div class="day">05　/　PORTRAIT GENERATOR</div><h3 id="art-faces">招聘时再加入人物头像</h3><p>头像由肤色、眼睛、发型和配饰组合，用在员工档案和招聘卡片。图中分别展示发型与帽子的原始图层。店内行走继续使用四方向角色。</p>
 <code>16x16/Portrait_Generator/Hairstyles/PG_Hairstyle_01_1.png</code><a href="../../素材/16x16/Portrait_Generator/Hairstyles/PG_Hairstyle_01_1.png" target="_blank" rel="noopener">查看发型图层 ↗</a>　<a href="../../素材/16x16/Portrait_Generator/Accessories/PG_Accessory_04_Snapback_1.png" target="_blank" rel="noopener">查看帽子图层 ↗</a></div></article>
-<p class="footnote" id="art-status" role="status">预览直接读取工程旁的「素材」文件夹，路径均相对于该文件夹。图片仅供选型，尚未导入 Cocos。</p>
+<p class="footnote" id="art-status" role="status">本页预览读取工程旁的「素材」文件夹。Shop.scene 使用室内包、四位顾客和 Style 1 共 61 张切片。街景与头像仅供选型。</p>
 <div class="columns">
-<article class="panel"><h3>优先复用哪些素材？</h3><p>地板、门窗、装饰、人物行走和常用按钮优先从上方图集中选取。第一次选定后记下图集路径、切片坐标和用途，后续店铺共用同一份配置。</p><p>首版先做空货架底图，商品和库存数分别叠加。卖空时隐藏商品层，补货时恢复显示，四种货共用一个架子。</p></article>
+<article class="panel"><h3>如何复用本轮素材？</h3><p>图集路径与切片坐标记录在 tools/Import-ShopTiles.ps1。切片 PNG 仅保存在本机，版本库保留引用所需的 .meta 文件。</p><p>在新电脑上先放好已授权的「素材」目录，在 AmbitiousApp0.9 下用 PowerShell 7 运行 <code>./tools/Import-ShopTiles.ps1</code>，再用 Cocos 打开工程。</p></article>
 <article class="panel"><h3>还需要补哪些图？</h3><ul class="holes">
-<li><span class="tag">P0</span>现代陈列架、收银台和收银机。可乐、矿泉水、薯片、面包各一张清晰小图。</li>
+<li><span class="tag confirmed">已接入</span>木桌柜台搭配定制收银机。四种商品和陈列架继续用代码绘制，商品随库存减少。</li>
 <li><span class="tag confirmed">P1</span>冷藏柜、购物篮或购物车、现代便利店门头。</li>
 <li><span class="tag confirmed">P2</span>送货卡车、后仓货箱和批发配送道具。</li></ul></article>
 </div>
 <details class="art-notes" open><summary>商用前核对授权与署名</summary>
 <p><strong>Super Retro World</strong>　作者在<a href="https://farm-animal.itch.io/interior-pack" target="_blank" rel="noopener">室内包</a>、<a href="https://farm-animal.itch.io/marketplace" target="_blank" rel="noopener">市场包</a>和<a href="https://farm-animal.itch.io/character-pack" target="_blank" rel="noopener">角色包</a>页面允许商用和修改，禁止直接分发素材。按角色包内许可署名 Gif（@gif_not_jif）、Noiracide（@Noiracide）和 Romi（@DessRomaric）。</p>
-<p>三个页面均限制用于 AI 项目，未明确说明 AI 辅助编程是否在限制内。正式采用前向作者确认使用范围。市场包内许可与发布页的再分发说明有出入，不公开上传原始图集或改图。</p>
+<p>三个页面均限制用于 AI 项目，未明确说明 AI 辅助编程是否在限制内。室内和角色包已用于本地游戏预览，商业发布前需向作者确认该条款的适用范围。市场包未接入。不公开上传原始图集或切片。</p>
 <p><strong>Modern UI 与头像</strong>　按 <a href="https://limezu.itch.io/modernuserinterface" target="_blank" rel="noopener">LimeZu 的授权说明</a>署名，可用于商业游戏，不单独分发素材。</p>
 <p><strong>暂不采用</strong>　Ranch FreeTier 和 Hero 免费包仅供非商业项目。付费预览目录 assets_premium_preview 不作为游戏资源。</p>
 </details></section>
@@ -137,8 +203,62 @@ section{padding:50px 0;border-bottom:1px solid #cfd6c5}h2{font-size:clamp(24px,2
 <div class="days">
 <article class="daycard"><div class="day">DAY 01　开门</div><h3>第一瓶可乐怎么卖出去？</h3><p>可乐、薯片、矿泉水、面包各占一架。首位顾客拿走一瓶可乐，走到收银台付款。午间让一架售罄，玩家点一下把后仓的货搬出来。</p><div class="rule"><span>看得懂一笔账</span>可乐从 6 瓶变 5 瓶，现金加 ¥5，毛利加 ¥2。晚间小票显示销量和漏单。</div></article>
 <article class="daycard"><div class="day">DAY 02　选货</div><h3>运动会前，多摆一架水吗？</h3><p>昨晚的小票提示附近学校要开运动会。可以继续卖四种货，也可以撤下可乐，多摆一架水。撤下的货要占后仓空间，水卖得快却赚得少。</p><div class="rule"><span>看得见取舍</span>用相同客流各跑一次，比较水和可乐分别少卖了几件、当天毛利差多少。</div></article>
-<article class="daycard"><div class="day">DAY 03　再投资</div><h3>买大货架，还是请人理货？</h3><p>把预算设成只够选一项。大货架能在高峰前多摆货，理货员能在营业中从后仓补货。若后仓已空，理货员也无货可搬。</p><div class="rule"><span>看得到成长</span>购买后立刻看到货架变大或员工搬货。次日对比漏单、手动补货次数和支出。</div></article>
+<article class="daycard"><div class="day">DAY 03　再投资</div><h3>买大货架，还是请人理货？</h3><p>扩容和雇用理货员只能选一项。大货架能在高峰前多摆货，理货员能在营业中从后仓补货。若后仓已空，理货员也无货可搬。</p><div class="rule"><span>看得到成长</span>购买后立刻看到货架变大或员工搬货。次日对比漏单、手动补货次数和支出。</div></article>
 </div></section>
+<section id="trial">
+<div class="idx">B04　/　三天经营测试</div>
+<div class="bar"><h2><span style="display:inline-block">同样的 150 位顾客，</span><span style="display:inline-block">三天赚多少？</span></h2>
+<div class="trial-toggle" id="trial-samples" role="group" aria-label="选择客流样本"><button data-trial="averages" aria-pressed="true">200 组均值</button><button data-trial="reference" aria-pressed="false">固定试玩</button></div></div>
+<p class="intro">起始现金 ¥1,000，库存成本 ¥198，日租 ¥80。先比较不投资的三种策略。三天利润已扣租金，打烊现金还受到进货和消耗初始库存的影响。缺货才补的结果假设玩家每次都能及时响应。</p>
+<div id="trial-summary" aria-live="polite"></div>
+<p class="footnote" id="trial-note"></p>
+<div class="trial-scroll" tabindex="0" role="region" aria-label="每日经营数据，窄屏可横向滚动">
+<table aria-label="三种经营策略的每日结果"><thead><tr><th>策略</th><th>天</th><th>打烊现金</th><th>当日利润</th><th>成交</th><th>漏单</th><th>手动补货</th><th>进货支出</th></tr></thead><tbody id="trial-daily"></tbody></table>
+</div>
+<p><b>及时补货时，校运会当天保留可乐架多赚 ¥4。</b> 一架也能卖出 28 瓶水，保留可乐可以再成交 2 单，日利润从 −¥2 升至 ¥2。若开门后没空补货，双水架能多摆 6 瓶水。</p>
+<details><summary>三种策略如何操作，怎样复测？</summary>
+<p><b>完全不补</b>　不补货、不进货、不换架，连续快进三天。</p>
+<p><b>缺货才补</b>　保留四种商品。顾客遇到空架才补货，后仓也空时采购 6 件。这是每次都能在顾客离开前打开面板的理想表现。</p>
+<p><b>提前备货</b>　首日按初始库存营业。校运会改双水架，按预告备足 28 瓶水和各 10 件薯片、面包。第 3 天换回可乐架，每种至少备 15 件。架上剩 2 件或更少时补货，普通日总库存低至 2 件时再买 6 件。</p>
+<p>各组共用同一批订单，首日和第 3 天按游戏规则随机，校运会订单固定。每晚保存并重新读档。固定第 42 组在 Cocos 浏览器预览中重放了 9 种方案，27 张日结小票逐项一致。项目目录下用 Node 25 运行 <code>node tools/ShopTrial.mjs --write</code> 可重新生成表格数据。</p>
+</details>
+<div class="bar"><h3>第 3 天，花钱扩容还是请人理货？</h3>
+<div class="trial-toggle" role="group" aria-label="选择营业方式"><button data-trial="normal" aria-pressed="true">及时补货</button><button data-trial="skip" aria-pressed="false">开门后快进</button></div></div>
+<p class="intro">沿用提前备货的前两天。扩容一次付 ¥120，只扣现金。理货员每天 ¥12，工资从经营利润中扣除。快进时玩家不再操作，理货员仍会搬货。</p>
+<div class="trial-scroll" tabindex="0" role="region" aria-label="投资测试数据，窄屏可横向滚动">
+<table aria-label="第三天投资比较"><thead><tr><th>方案</th><th>备货后现金</th><th>打烊现金</th><th>当日利润</th><th>漏单</th><th>手动补货</th><th>自动补货</th></tr></thead><tbody id="trial-investment"></tbody></table></div>
+<p id="trial-explain" aria-live="polite"></p>
+<div class="account"><strong>扩容买得起，但要动用本金</strong>
+<p>200 组提前备货测试里，扩容并备货后的最低现金为 ¥916，雇人并备货后为 ¥1,024。两种方案都能留足当天租金。缺货才补和提前备货的前两天累计利润都没有达到 ¥120。</p>
+<p>建议先保留当前价格。及时补货时，扩容减少操作。玩家主要靠快进时，兼职更划算。周末订单量增加，备货时还要考虑商品结构。</p></div>
+<div id="week-test" style="padding-top:36px">
+<div class="idx">C02　/　第二周经营测试</div>
+<h2>每周来 370 位顾客，订 40 件还是 100 件？</h2>
+<p class="intro">两种方案从同一个空仓周日开始。四种商品各订 2 箱或 5 箱，周一送达。周二到周日每天开门前，每种再临时进 12 件，合计追加 288 件、花费 ¥792。两边都雇用理货员，顾客需求顺序完全一致。</p>
+<div class="trial-scroll" tabindex="0" role="region" aria-label="第二周订货对照表，窄屏可横向滚动">
+<table aria-label="200 组同一周客流下的平均结果"><thead><tr><th>200 组均值</th><th>批发款</th><th>全周漏单</th><th>周末漏单</th><th>估计少赚</th><th>余货</th><th>库存占款</th><th>周利润</th></tr></thead>
+<tbody><tr><th scope="row">订 40 件</th><td>¥88</td><td>46.73</td><td>17.99</td><td>¥94.07</td><td>4.73</td><td>¥13.00</td><td>¥24.46</td></tr>
+<tr><th scope="row">订 100 件</th><td>¥220</td><td>7.02</td><td>6.01</td><td>¥14.26</td><td>25.02</td><td>¥68.12</td><td>¥137.26</td></tr></tbody></table></div>
+<p>在这套固定补货节奏下，多订 60 件平均减少约 40 笔漏单，周末多占用 ¥55.12。漏单少赚的毛利按临时进价估算，不从利润中重复扣除。余货按实际进价计入库存，仍可留到下周销售。</p>
+<div class="account"><strong>多订的货，哪些卖不掉？</strong>
+<p>第 42 组试玩里，订 100 件的店剩下 22 瓶可乐和 3 个面包，合计占款 ¥75。同时有 5 位顾客没买到薯片，2 位没买到水。下一次可以把一部分可乐的仓位留给薯片和水。</p>
+<p><a href="shop-week-small.png" target="_blank" rel="noopener">订 40 件的周报 ↗</a>　<a href="shop-week-large.png" target="_blank" rel="noopener">订 100 件的周报 ↗</a>　<a href="#weekly">批发规则和收货流程 ↑</a></p></div>
+<p class="footnote">可在项目目录运行 <code>node tools/ShopWeekTrial.mjs</code> 复测。两种方案的第 42 组均已在 Cocos 浏览器预览中跑到第 15 天，第二周小票和周报与模拟数据一致。</p>
+</div>
+</section>
+<section id="chain">
+<div class="idx">C03　/　店长与第二家店</div>
+<h2>把首店交给店长，自己去分店备货</h2>
+<p class="intro">第 8 天起，开门前点左上角「门店」。店长每天收 ¥16，接替兼职理货员。开分店前可解除托管，开店后首店持续托管。</p>
+<div class="account"><strong>开分店要准备多少钱？</strong>
+<p>扣过工资后，首店至少要有 ¥528。拨出 ¥448 后留足 ¥80 租金。拨款中有 ¥100 开店费、¥198 首批库存和 ¥150 分店现金。分店四种货各 18 件，货架上各 6 件，后仓各 12 件。</p>
+<p>两店共用营业时间，各自接待顾客，现金、库存、员工、进货和小票分开记录。店长会自动上架。顾客想买的在架商品总库存不足 3 件时，店长预留租金，按剩余现金和仓位一次最多进 6 件。分店可单独安排理货员，进货由玩家决定。</p>
+<p><a href="shop-chain-manager.png" target="_blank" rel="noopener">店长托管 ↗</a>　<a href="shop-chain-funding.png" target="_blank" rel="noopener">开店拨款 ↗</a></p></div>
+<div class="account"><strong>切店和打烊怎么对账？</strong>
+<p>营业中点「门店」切换。当前顾客会先结账，空架记漏单。打烊总览按店列出现金、库存货值、成交、漏单、收入和支出。合计现金包含转到分店的 ¥150，开店净支出为 ¥298。经营利润按销售毛利减去两店的租金和工资计算。</p>
+<p>周日打烊后分别点两家店的小票，在各自的周报上订货。回总览进入周一，两店各自扣款并收货。分店首周只统计实际开业的天数。</p>
+<p><a href="shop-chain-close.png" target="_blank" rel="noopener">双店打烊总览 ↗</a>　<a href="shop-chain-first.png" target="_blank" rel="noopener">首店小票 ↗</a>　<a href="shop-chain-second.png" target="_blank" rel="noopener">分店小票 ↗</a>　<a href="shop-chain-ordered.png" target="_blank" rel="noopener">两店周日订货 ↗</a></p></div>
+</section>
 <section id="choice"><div class="idx">04　/　补货试算</div><h2>午高峰，只来得及补一架</h2>
 <p class="intro">下面是独立的规则演示。数字用于比较选择，不会写入游戏。顾客的需求在进店时确定，商品售罄仍会有人来找。</p>
 <div class="demo">
@@ -149,12 +269,22 @@ section{padding:50px 0;border-bottom:1px solid #cfd6c5}h2{font-size:clamp(24px,2
 <div class="receipt" aria-live="polite" aria-atomic="true"><h3 id="slip">本轮小票 · 矿泉水</h3>
 <div class="bar">成交 / 漏单<b id="sold">6 单 / 3 单</b></div><div class="bar">补货架剩余<b id="remain">0 瓶</b></div><div class="bar">销售收入<b class="money" id="revenue">¥12</b></div><div class="bar">已售商品成本<b class="money" id="cost">¥6</b></div><div class="bar">本轮毛利<b class="money gain" id="gross">¥6</b></div></div>
 </div>
-<div class="account"><strong>旧版的租金为什么需要重算？</strong>按旧评审的 70 件开局货估算，全部售出收入 ¥330，减掉进价 ¥196，毛利只有 ¥134。再扣日租 ¥250，仍亏 <b class="money loss">¥116</b>。若试用日租 ¥80，在同样条件下可剩 <b class="money gain">¥54</b>。这只是售罄上限，未计工资等费用，试玩要再测正常客流下能否盈利。</div>
+<div class="account"><strong>旧版的租金为什么需要重算？</strong>按旧评审的 70 件开局货估算，全部售出收入 ¥330，减掉进价 ¥196，毛利只有 ¥134。再扣日租 ¥250，仍亏 <b class="money loss">¥116</b>。若试用日租 ¥80，在同样条件下可剩 <b class="money gain">¥54</b>。这只是售罄上限。当前版本的实际收益见上方三天经营测试。</div>
 <p class="stamp">建议按以下方式记账。进货时扣现金、增库存。卖出时收现金，只将已卖出的商品计入销售成本。日利润等于销售毛利减租金、工资等当日费用，未售库存留到明天。</p>
 </section>
+<section id="release">
+<div class="idx">A01　/　Web Mobile 竖屏构建</div>
+<h2>打开游戏，直接进入小满便利店</h2>
+<p class="intro">Cocos Creator 3.8.8 的「Shop · Web Mobile」构建任务使用 <code>tools/ShopWebMobile.json</code>。包内只有 <code>Shop.scene</code>，项目中的旧场景保留。构建目录为 <code>build/web-mobile</code>。</p>
+<div class="account"><strong>打包版实测</strong>
+<p>新档从第 1 天开始，现金 ¥1,000。第一位顾客取走可乐后暂停并关闭浏览器，重新打开后继续付款。售出 1 瓶，收入 ¥5，毛利 ¥2。进货 6 瓶花 ¥18，再从后仓补货 1 瓶，恢复后架上 6 瓶，现金 ¥987。</p>
+<p>首日打烊后重新打开，仍可查看小票并进入第 2 天。另一轮从新档开到第 8 天的分店，切店时只收一次款。两店打烊后重新打开总览，核对两张小票后一起进入第 9 天。</p>
+<p><a href="shop-release-entry.png" target="_blank" rel="noopener">首次进店 ↗</a>　<a href="shop-release-restored.png" target="_blank" rel="noopener">补货后恢复 ↗</a>　<a href="shop-release-day2.png" target="_blank" rel="noopener">次日备货 ↗</a>　<a href="shop-release-chain.png" target="_blank" rel="noopener">双店结账 ↗</a></p></div>
+<p class="footnote">在桌面 Chromium 中模拟了 360 × 800、375 × 667、390 × 844 和 430 × 932 四种竖屏尺寸。试玩包需通过 HTTP 打开。进度保存在当前浏览器，换地址或端口后不会自动读取原存档。</p>
+</section>
 <section id="todo"><div class="idx">05　/　开发待办</div>
-<div class="bar"><h2>先跑通一天，再扩到一周</h2><div class="progress"><progress id="meter" max="1" value="0" aria-label="全部待办完成进度"></progress><span id="count" aria-live="polite"></span></div></div>
-<p class="intro">A02、A03 已在浏览器预览中验证。A01 的店面和交互已实现，打包后能否直接进店仍待确认。接下来做 A04，让玩家把后仓的可乐补上货架。</p>
+<div class="bar"><h2>从单店营业到双店经营</h2><div class="progress"><progress id="meter" max="1" value="0" aria-label="全部待办完成进度"></progress><span id="count" aria-live="polite"></span></div></div>
+<p class="intro">首轮 14 项开发任务均已验证。<a href="#release">Web Mobile 打包版</a>完成启动、交易和浏览器重启后的存档恢复测试，<a href="#chain">双店经营</a>在编辑器预览中跑到第 15 天。</p>
 <div class="filters" role="group" aria-label="筛选待办">
 <button data-filter="all" aria-pressed="true">全部</button><button data-filter="P0" aria-pressed="false">P0</button><button data-filter="P1" aria-pressed="false">P1</button><button data-filter="P2" aria-pressed="false">P2</button>
 <label><input id="openOnly" type="checkbox">仅看未完成</label>
@@ -181,19 +311,21 @@ section{padding:50px 0;border-bottom:1px solid #cfd6c5}h2{font-size:clamp(24px,2
 <label class="task"><input type="checkbox" value="C03" aria-label="C03 解锁店长与第二家店"><span class="num">C03</span><strong>解锁店长与第二家店</strong><span class="detail">首店可以托管经营后再开放分店。切店时库存、员工和账本相互独立，总览能与各店汇总对账。</span></label>
 </div>
 <p id="empty" hidden>所选范围的任务已全部勾选。</p></div>
-<p class="footnote" id="saveNote">本版默认勾选已验证的 A02、A03。手动调整只保存在当前浏览器，不会修改项目文件或自动读取开发进度。</p>
+<p class="footnote" id="saveNote">本版默认勾选全部 14 项，保留此前手动调整的其他任务。手动调整只保存在当前浏览器，不会修改项目文件或自动读取开发进度。</p>
 </section>
-<section id="decisions"><div class="idx">06　/　待确认</div><h2>单店试玩还要确认的三件事</h2>
+<section id="decisions"><div class="idx">06　/　待确认</div><h2>下一轮试玩要确认的三件事</h2>
 <div class="bottom"><article class="panel"><h3>首版默认建议</h3><ol>
-<li><strong>屏幕方向。</strong>建议先在 Web 上验证竖屏布局，沿用 1080 × 2340 的设计比例。如果优先桌面横屏，可将账单常驻右侧。</li>
-<li><strong>采购节奏。</strong>建议前三天允许小额现货入仓，等玩家能估算用量后，再引入每周批发和仓容压力。</li>
-<li><strong>首轮数值。</strong>建议先试日租 ¥80，按三天实测利润再定起始资金、升级费用和员工工资。</li>
+<li><strong>屏幕方向。</strong>用手机实测竖屏布局，检查浏览器工具栏、屏幕边缘和手指遮挡是否影响点击。</li>
+<li><strong>采购节奏。</strong>临时采购即时入仓，周日批发暂按八折、每箱 5 件。本次对照使用固定的临时进货量，还需观察玩家自行调整订单时的库存。</li>
+<li><strong>首轮数值。</strong>日租 ¥80 时，理想的手动经营三天平均盈利约 ¥42。三天内扩容要动用本金。第二周订足货后，部分策略可在一周内赚够扩容款。</li>
 </ol></article>
 <article class="panel"><h3>试玩时问店主</h3><p>“如果明天再开一天，你最想改什么？”</p><p>如果玩家能指着小票说“午休少卖了六瓶水，明天我要多摆一架”，就可以继续做下一阶段。若玩家仍在找开门、补货或收款按钮，优先修正第一天的引导。</p>
 <p class="stamp">暂缓角色天赋、贷款、住宅、成就和更多店型，等单店经营有足够的选择后再排期。</p></article></div>
 </section>
 </div></main>
 <footer><div class="wrap bar"><p>AmbitiousApp0.9　·　策划草案 01<br>参考 2026 年 12 月 28 日《开店体验评审》《简约像素小店》与早期策划书。沿用暂定游戏名，插画为概念示意。</p><a href="#top">返回顶部 ↑</a></div></footer>
+<script src="shop-trial-data.js"></script>
+<script src="shop-trial.js"></script>
 <script>
 (function(){
 'use strict';
@@ -227,7 +359,7 @@ function calculate(key){
  $('why').textContent=item.why;
 }
 options.forEach(b=>b.onclick=()=>calculate(b.dataset.stock));
-const key='AmbitiousApp0.9.spec.shop.v2',groups=[...document.querySelectorAll('[data-group]')],filters=[...document.querySelectorAll('[data-filter]')],checks=[...document.querySelectorAll('.task input')];
+const key='AmbitiousApp0.9.spec.shop.v14',groups=[...document.querySelectorAll('[data-group]')],filters=[...document.querySelectorAll('[data-filter]')],checks=[...document.querySelectorAll('.task input')];
 let filter='all';
 function noStorage(){$('saveNote').textContent='浏览器未提供本地存储，勾选状态仅在本次打开期间有效。'}
 function update(){
@@ -249,11 +381,27 @@ function update(){
  $('empty').hidden=visible!==0;
  filters.forEach(b=>b.setAttribute('aria-pressed',String(filter===b.dataset.filter)));
 }
-let ids=new Set(['A02','A03']);
+let ids=new Set(['A01','A02','A03','A04','A05','A06','A07','B01','B02','B03','B04','C01','C02','C03']);
 try{
- const saved=localStorage.getItem(key);
- if(saved!==null)ids=new Set(JSON.parse(saved));
- else for(const id of JSON.parse(localStorage.getItem('AmbitiousApp0.9.spec.shop.v1')||'[]'))ids.add(id);
+ for(let version=14;version>=1;version--){
+  const saved=localStorage.getItem('AmbitiousApp0.9.spec.shop.v'+version);
+  if(saved===null)continue;
+  ids=new Set(JSON.parse(saved));
+  if(version<2){ids.add('A02');ids.add('A03');}
+  if(version<3)ids.add('A04');
+  if(version<4)ids.add('A05');
+  if(version<5)ids.add('A06');
+  if(version<6)ids.add('A07');
+  if(version<7)ids.add('B01');
+  if(version<8)ids.add('B02');
+  if(version<9)ids.add('B03');
+  if(version<10)ids.add('B04');
+  if(version<11)ids.add('C01');
+  if(version<12)ids.add('C02');
+  if(version<13)ids.add('C03');
+  if(version<14)ids.add('A01');
+  break;
+ }
 }catch(e){noStorage()}
 checks.forEach(c=>c.checked=ids.has(c.value));
 checks.forEach(c=>c.onchange=()=>{

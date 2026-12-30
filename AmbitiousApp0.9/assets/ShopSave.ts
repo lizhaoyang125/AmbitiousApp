@@ -1,0 +1,124 @@
+import type { ShopSnapshot, Sku } from './ShopState';
+
+export type Stage = 'enter' | 'choose' | 'wait' | 'pick' | 'carry' | 'queue' | 'checkout' | 'pay' | 'miss' | 'exit';
+export type Facing = 'left' | 'right' | 'up' | 'down';
+
+export interface Visit {
+    id: number;
+    stage: Stage;
+    sku: Sku;
+    elapsed: number;
+    seconds: number;
+    fromY: number;
+    toY: number;
+    facing: Facing;
+}
+
+type LegacyVisit = Omit<Visit, 'id' | 'stage'> & { stage: Stage | 'gap' };
+export type Progress = {
+    weekend?: boolean;
+    shop: ShopSnapshot;
+    other?: ShopSnapshot;
+    minutes: number;
+    paused: boolean;
+    preparing: boolean;
+} & (LegacyVisit | { visits: Visit[]; arrivals: number[] });
+
+function inLine(v: Visit) {
+    return v.stage === 'queue' || v.stage === 'checkout' || v.stage === 'pay';
+}
+
+// Validate the animation and the ledger together. A paid or departing shopper has no basket.
+export function checkVisit(p: Progress, limit = 3): Visit[] {
+    const { shop } = p;
+    const completed = shop.sales.length + Object.keys(shop.misses).reduce((sum, sku) => sum + shop.misses[sku], 0);
+    const baskets = shop.visitors ?? (shop.visitor ? [{
+        id: completed + 1, sku: shop.visitor, pending: shop.pending,
+    }] : []);
+    const admitted = completed + baskets.length;
+    const visits: Visit[] = 'visits' in p ? p.visits : p.stage === 'gap' ? [] : [{
+        id: admitted, stage: p.stage, sku: p.sku, facing: p.facing,
+        fromY: p.fromY, toY: p.toY, elapsed: p.elapsed, seconds: p.seconds,
+    }];
+    if (typeof p.paused !== 'boolean' || typeof p.preparing !== 'boolean' || !Array.isArray(visits)
+        || ('visits' in p && !Array.isArray(p.arrivals)) || (p.preparing && visits.length)
+        || visits.length > limit || new Set(visits.map(v => v.id)).size !== visits.length)
+        throw Error('无效的顾客进度');
+    const stages: Stage[] = ['enter', 'choose', 'wait', 'pick', 'carry', 'queue', 'checkout', 'pay', 'miss', 'exit'];
+    const head = visits.find(inLine);
+    for (const v of visits) {
+        const { id, stage, sku } = v;
+        const basket = baskets.find(b => b.id === id);
+        const sold = shop.sales.find(s => s.id === id);
+        const carrying = ['pick', 'carry', 'queue', 'checkout'].indexOf(stage) >= 0;
+        const active = carrying || ['enter', 'choose', 'wait'].indexOf(stage) >= 0;
+        if (!Number.isInteger(id) || id < 1 || id > admitted || stages.indexOf(stage) < 0
+            || !Object.prototype.hasOwnProperty.call(shop.stock, sku) || ['up', 'down', 'left', 'right'].indexOf(v.facing) < 0
+            || ![v.elapsed, v.seconds, v.fromY, v.toY].every(Number.isFinite)
+            || v.seconds <= 0 || v.elapsed < 0 || (stage === 'queue' ? v.elapsed > v.seconds : v.elapsed >= v.seconds)
+            || active !== !!basket || (basket && basket.sku !== sku) || carrying !== !!basket?.pending
+            || (sold ? sold.sku !== sku || (stage !== 'pay' && stage !== 'exit') : stage === 'pay')
+            || ((stage === 'checkout' || stage === 'pay') && v !== head))
+            throw Error('无效的顾客进度');
+    }
+    if (baskets.some(b => !visits.some(v => v.id === b.id))) throw Error('缺少顾客进度');
+    return visits;
+}
+
+// Alternate keys. A failed write never replaces the last successfully loaded slot.
+const keys = ['AmbitiousApp0.9.shop.v1.a', 'AmbitiousApp0.9.shop.v1.b'];
+type Store = Pick<Storage, 'getItem' | 'setItem'>;
+
+export class ShopSave {
+    private raw: (string | null)[] = [];
+    private next = 0;
+    private revision = 0;
+    private locked = true;
+    warning = '';
+
+    load<T>(store: Store, decode: (value: Progress) => T): T | null {
+        try {
+            this.raw = keys.map(key => store.getItem(key));
+        } catch {
+            this.warning = '本机存储不可用，进度未保存';
+            return null;
+        }
+        let best: T | null = null;
+        let damaged = false;
+        this.raw.forEach((raw, index) => {
+            if (raw === null) return;
+            try {
+                const record = JSON.parse(raw);
+                if (!Number.isSafeInteger(record.revision) || record.revision < 1) throw Error('无效版本');
+                if (record.revision <= this.revision) return;
+                best = decode(record.progress);
+                this.next = 1 - index;
+                this.revision = record.revision;
+            } catch {
+                damaged = true;
+            }
+        });
+        this.locked = damaged && !best;
+        if (damaged) this.warning = this.locked ? '存档异常，临时试玩不覆盖原档' : '已从备份恢复';
+        return best;
+    }
+
+    write(store: Store, progress: Progress) {
+        if (this.locked) return;
+        try {
+            if (keys.some((key, index) => store.getItem(key) !== this.raw[index])) {
+                this.locked = true;
+                this.warning = '其他窗口已更新存档，请重新打开';
+                return;
+            }
+            const raw = JSON.stringify({ revision: this.revision + 1, progress });
+            store.setItem(keys[this.next], raw);
+            this.raw[this.next] = raw;
+            this.revision++;
+            this.next = 1 - this.next;
+            this.warning = '';
+        } catch {
+            this.warning = '保存失败，请检查可用存储空间';
+        }
+    }
+}

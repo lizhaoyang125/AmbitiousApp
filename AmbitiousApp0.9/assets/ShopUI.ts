@@ -16,6 +16,8 @@ export function part(parent: Node, name: string, x: number, y: number, w: number
 }
 
 export const green = '#28493a', cream = '#fff5d8', ink = '#603d2e', orange = '#bd4826';
+export const money = (value: number) => (value < 0 ? '−¥' : '¥')
+    + String(Math.round(Math.abs(value) * 10) / 10).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 export function paint(node: Node) {
     const ui = node.getComponent(UITransform);
@@ -43,65 +45,28 @@ export function caption(parent: Node, name: string, x: number, y: number, w: num
     return label;
 }
 
-export function button(parent: Node, name: string, x: number, y: number, w: number,
-                       title: string, onTap: () => void) {
-    const node = part(parent, name, x, y, w, 40);
+type ButtonStyle = 'primary' | 'quiet' | 'accent' | 'disabled';
+
+export function styleButton(node: Node, style: ButtonStyle) {
+    const w = node.getComponent(UITransform).width / 3;
     const box = paint(node);
-    box(0, 0, w, 40, '#1a382b');
-    box(2, 2, w - 4, 34, '#397158');
-    box(2, 2, w - 4, 2, '#76a179');
-    caption(node, 'Title', w / 2, 19, w - 8, 15, title, cream);
-    node.on(Node.EventType.TOUCH_END, onTap);
-    return node;
+    const [border, fill, highlight, text] = {
+        primary: ['#1a382b', '#397158', '#76a179', cream],
+        quiet: ['#ac8659', '#f5e7c0', '#fffbe8', ink],
+        accent: ['#783322', orange, '#ed9254', cream],
+        disabled: ['#a9a58f', '#dcd8c0', '#e9e5d4', '#666352'],
+    }[style];
+    box(0, 0, w, 40, border);
+    box(2, 2, w - 4, 34, fill);
+    box(2, 2, w - 4, 2, highlight);
+    node.getChildByName('Title').getComponent(Label).color = new Color().fromHEX(text);
 }
 
-// Original pixel shopper. Mirrored profile at the shelf and register.
-export function drawShopper(node: Node, facing: 'up' | 'down' | 'left' | 'right',
-                            step: number, carrying: boolean) {
-    const rect = paint(node);
-    const box = (x: number, y: number, w: number, h: number, color: string) =>
-        rect(facing === 'left' ? 40 - x - w : x, y, w, h, color);
-    const dark = '#322c38', hair = '#513439', skin = '#ffd39e';
-    const side = facing === 'left' || facing === 'right';
-    const back = facing === 'up';
-    box(4, 46, 32, 4, '#7b472951');
-    for (const direction of [-1, 1]) {
-        const x = 15 + direction * 6;
-        const y = 36 - Math.max(0, direction * step) * 3;
-        box(x, y, 10, 12, dark);
-        box(x + 2, y, 6, 6, '#3e6474');
-        box(x + 2, y + 8, 6, 2, cream);
-    }
-    const dy = step === 0 ? 0 : -2;
-    const pixel = (x: number, y: number, w: number, h: number, c: string) =>
-        box(x, y + dy, w, h, c);
-    pixel(8, 24, 24, 16, dark);
-    pixel(10, 26, 20, 12, '#e47b32');
-    pixel(12, 26, 16, 10, '#ffb532');
-    pixel(18, 26, 4, 8, back ? '#ed9131' : cream);
-    for (const x of (side ? [14] : [4, 28])) {
-        pixel(x, 26, 8, 12, dark);
-        pixel(x + 2, 26, 4, 6, '#ffba44');
-        pixel(x + 2, 32, 4, 4, skin);
-    }
-    pixel(6, 8, 28, 16, dark);
-    pixel(10, 4, 20, 22, dark);
-    pixel(14, 2, 12, 4, dark);
-    pixel(8, 10, 24, 10, hair);
-    pixel(12, 6, 16, 10, hair);
-    pixel(12, 8, 8, 2, '#905349');
-    if (!back) {
-        pixel(side ? 18 : 10, 14, side ? 14 : 8, 8, skin);
-        pixel(22, 14, 8, 8, skin);
-        pixel(12, 18, 16, 6, skin);
-        pixel(side ? 28 : 24, 16, 2, 4, dark);
-        if (!side) pixel(14, 16, 2, 4, dark);
-        pixel(side ? 22 : 10, 20, 4, 2, '#f49072');
-    }
-    if (carrying) {
-        pixel(28, 24, 6, 6, '#ce3826');
-        pixel(26, 28, 10, 14, dark);
-        pixel(26, 32, 10, 6, '#e34728');
-        pixel(28, 34, 6, 2, cream);
-    }
+export function button(parent: Node, name: string, x: number, y: number, w: number,
+                       title: string, onTap: () => void, style: ButtonStyle = 'primary') {
+    const node = part(parent, name, x, y, w, 40);
+    caption(node, 'Title', w / 2, 19, w - 8, 15, title);
+    styleButton(node, style);
+    node.on(Node.EventType.TOUCH_END, onTap);
+    return node;
 }

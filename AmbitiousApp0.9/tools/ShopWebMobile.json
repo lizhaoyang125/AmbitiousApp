@@ -1,0 +1,20 @@
+{
+  "platform": "web-mobile",
+  "taskName": "Shop · Web Mobile",
+  "buildPath": "project://build",
+  "outputName": "web-mobile",
+  "debug": false,
+  "startScene": "8b6b5c07-96bf-4ebc-986a-c5443715b768",
+  "scenes": [
+    {
+      "url": "db://assets/Shop.scene",
+      "uuid": "8b6b5c07-96bf-4ebc-986a-c5443715b768"
+    }
+  ],
+  "packages": {
+    "web-mobile": {
+      "orientation": "portrait",
+      "embedWebDebugger": false
+    }
+  }
+}
