@@ -1,6 +1,6 @@
 import { Label, Node, Sprite, UITransform } from 'cc';
 import { blockedRacks, Fixture, footprint, grid, isRack, Layout } from './ShopLayout';
-import { capacities, levelCapacity, products, ShopState, Sku } from './ShopState';
+import { format, shops, capacities, levelCapacity, products, ShopState, Sku } from './ShopState';
 import { caption, cream, green, ink, orange, paint, part, place } from './ShopUI';
 import { drawProduct, ShopVisual } from './ShopVisual';
 
@@ -54,8 +54,8 @@ function sprite(node: Node, source: Node, x: number, y: number, w: number, h: nu
 function rack(node: Node, f: Fixture, sku: Sku, count: number, width: number, height: number) {
     const box = paint(node);
     const w = width - 3, h = height - 4;
-    const trim = ['', '#bb7846', '#4d8978', '#376053'][f.level];
-    const edge = f.level === 3 ? '#ffd16a' : '#ffe0a3';
+    const trim = format && f.level === 1 ? shops[format].color : ['', '#bb7846', '#4d8978', '#376053'][f.level];
+    const edge = f.level === 3 ? '#ffd16a' : format === 2 ? '#99ebff' : '#ffe0a3';
     const cols = f.rotated ? (f.level === 3 ? 3 : 2) : (f.level === 1 ? 3 : 4);
     const rows = levelCapacity[f.level] / cols;
     const labelHeight = Math.min(21, Math.max(12, h * 0.26));
@@ -64,7 +64,7 @@ function rack(node: Node, f: Fixture, sku: Sku, count: number, width: number, he
     box(0, 0, w, h, ink);
     box(2, 2, w - 4, h - 4, trim);
     box(3, 2, w - 6, 2, edge);
-    box(5, 5, w - 10, h - labelHeight - 6, '#72402b');
+    box(5, 5, w - 10, h - labelHeight - 6, ['#72402b','#885264','#426384','#635239'][format]);
     for (let r = 0; r < rows; r++) {
         const bottom = 5 + cellH * (r + 1);
         box(4, bottom - 4, w - 8, 4, ink);
@@ -146,7 +146,7 @@ export class Furnishings {
                 const total = fill?.sku === sku ? fill.shown : shop.stock[sku].shelf;
                 const available = f.kind === 'cola' && sku === 'water' ? total - slots.water : total;
                 const count = stockAt(layout, i, available);
-                const key = [sku, count, f.level, f.rotated, width, height].join('/');
+                const key = [format, sku, count, f.level, f.rotated, width, height].join('/');
                 if (this.drawn[i] === key) return;
                 this.drawn[i] = key;
                 rack(node, f, sku, count, width, height);
@@ -157,7 +157,7 @@ export class Furnishings {
                 box(2, 3, width - 2, height - 3, '#71382e55');
                 box(0, 0, width - 2, height - 3, ink);
                 box(3, 3, width - 8, height - 9, '#be7452');
-                box(4, 4, width - 10, height * 0.55, '#e89c6c');
+                box(4, 4, width - 10, height * 0.55, ['#e89c6c','#e8a9ac','#8dbad7','#f5ad5a'][format]);
                 box(4, 5, width - 10, 2, '#ffd493');
                 const a = width * 0.48, b = height * 0.1, s = Math.min(width / 115, height / 78);
                 const till = (x: number, y: number, w: number, h: number, color: string) =>

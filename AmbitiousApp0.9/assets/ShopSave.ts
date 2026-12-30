@@ -25,6 +25,9 @@ export type Progress = {
     other?: ShopSnapshot;
     minutes: number;
     paused: boolean;
+    speed?: number;
+    continuous?: boolean;
+    otherArrivals?: number[];
     preparing: boolean;
 } & (LegacyVisit | { visits: Visit[]; arrivals: number[] });
 
@@ -74,10 +77,16 @@ export function checkVisit(p: Progress, limit = 60): Visit[] {
 }
 
 // Alternate keys. A failed write never replaces the last successfully loaded slot.
-const keys = ['AmbitiousApp0.9.shop.v1.a', 'AmbitiousApp0.9.shop.v1.b'];
+const defaultKeys = ['AmbitiousApp0.9.shop.v1.a', 'AmbitiousApp0.9.shop.v1.b'];
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
 export class ShopSave {
+    private readonly keys: string[];
+
+    constructor(slot = -1) {
+        this.keys = slot < 0 ? defaultKeys : defaultKeys.map(key => key + '.demo.' + slot);
+    }
+
     private raw: (string | null)[] = [];
     private next = 0;
     private revision = 0;
@@ -86,7 +95,7 @@ export class ShopSave {
 
     load<T>(store: Store, decode: (value: Progress) => T): T | null {
         try {
-            this.raw = keys.map(key => store.getItem(key));
+            this.raw = this.keys.map(key => store.getItem(key));
         } catch {
             this.warning = '本机存储不可用，进度未保存';
             return null;
@@ -114,13 +123,13 @@ export class ShopSave {
     write(store: Store, progress: Progress) {
         if (this.locked) return;
         try {
-            if (keys.some((key, index) => store.getItem(key) !== this.raw[index])) {
+            if (this.keys.some((key, index) => store.getItem(key) !== this.raw[index])) {
                 this.locked = true;
                 this.warning = '其他窗口已更新存档，请重新打开';
                 return;
             }
             const raw = JSON.stringify({ revision: this.revision + 1, progress });
-            store.setItem(keys[this.next], raw);
+            store.setItem(this.keys[this.next], raw);
             this.raw[this.next] = raw;
             this.revision++;
             this.next = 1 - this.next;

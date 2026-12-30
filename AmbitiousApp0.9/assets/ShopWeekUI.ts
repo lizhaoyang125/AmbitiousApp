@@ -25,7 +25,7 @@ export function weekReport(root: Node, shop: ShopState, end: number, back: () =>
     box(13, 345, 300, 1, '#c7ad83');
     const stats: [string, number][] = [
         ['销售收入', week.revenue], ['销售毛利', week.gross], ['进货支出', week.spending],
-        ['租金与工资', week.rent + week.wages], [week.branchPayment ? '扩容与分店拨款' : '扩容支出', week.investment + week.branchPayment], ['经营利润', week.profit],
+        ['租金与工资', week.rent + week.wages], [week.branchPayment ? '投资与分店拨款' : '投资支出', week.investment + week.branchPayment], ['经营利润', week.profit],
     ];
     stats.forEach(([name, value], i) => {
         const x = i % 2 ? 238 : 88, y = 366 + Math.floor(i / 2) * 54;

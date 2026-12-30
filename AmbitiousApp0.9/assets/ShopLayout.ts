@@ -1,10 +1,16 @@
 import type { ShopState, Sku } from './ShopState';
-import type { Facing } from './ShopSave';
+import type { Facing, Visit } from './ShopSave';
 
 export type Kind = Sku | 'plant' | 'counter';
 export type Point = { x: number; y: number };
 export type Fixture = Point & { kind: Kind; level: number; rotated: boolean; stored: boolean };
-export type Layout = { size: number; fixtures: Fixture[] };
+export type FloorLevel = 0 | 1 | 2;
+export const finishes = [
+    { name: '毛坯地板', rate: 0 },
+    { name: '木地板', rate: 4 },
+    { name: '高级瓷砖', rate: 8 },
+] as const;
+export type Layout = { size: number; flooring?: FloorLevel; fixtures: Fixture[] };
 export type Stop = Point & { facing: Facing };
 export type Desk = { id: number; spots: Point[]; turn: number; facing: Facing };
 export interface Routes {
@@ -18,11 +24,35 @@ export interface Routes {
 }
 
 export const sizes = [
-    { width: 8, height: 10, racks: 4, counters: 1, price: 0 },
-    { width: 10, height: 12, racks: 6, counters: 1, price: 160 },
-    { width: 14, height: 16, racks: 10, counters: 2, price: 280 },
-    { width: 20, height: 20, racks: 18, counters: 3, price: 440 },
+    { name: '小型', width: 8, height: 10, racks: 4, counters: 1 },
+    { name: '中型', width: 10, height: 12, racks: 6, counters: 1 },
+    { name: '大型', width: 14, height: 16, racks: 10, counters: 2 },
+    { name: '超大型', width: 20, height: 20, racks: 18, counters: 3 },
 ];
+export function area(size: number) { return sizes[size].width * sizes[size].height / 4; }
+const cell = 41;
+export function panLimit(size: number) {
+    return { x: (sizes[size].width - sizes[0].width) * cell / 2,
+        y: (sizes[size].height - sizes[0].height) * cell / 2 };
+}
+
+// Old saves used screen-sized coordinates even when the shop filled a larger grid.
+export function migrateVisits(size: number, visits: Visit[]) {
+    const { width, height } = sizes[size];
+    const ratio = cell / Math.min(328 / width, 410 / height);
+    const scale = (value: number, origin: number) => origin + Math.round((value - origin) * ratio * 2) / 2;
+    for (const v of visits) {
+        if (v.x === undefined) continue;
+        v.x = scale(v.x, 180);
+        v.fromY = scale(v.fromY, 445);
+        v.toY = scale(v.toY, 445);
+        if (v.path) {
+            v.path = v.path.map(p => ({ x: scale(p.x, 180), y: scale(p.y, 445) }));
+            v.elapsed *= ratio;
+            v.seconds *= ratio;
+        }
+    }
+}
 export const upgradePrices = [0, 0, 30, 60];
 export const priceOf = (kind: Kind) => kind === 'plant' ? 12 : kind === 'counter' ? 90 : 45;
 export function isRack(kind: Kind): kind is Sku { return kind !== 'plant' && kind !== 'counter'; }
@@ -30,32 +60,48 @@ export function fixture(kind: Kind, x = 0, y = 0): Fixture {
     return { kind, x, y, level: 1, rotated: false, stored: false };
 }
 
-export function defaultLayout(expanded = false): Layout {
+export function defaultLayout(expanded = false, size = 0): Layout {
     const fixtures = [fixture('cola', 0, 0), fixture('chips', 5, 0), fixture('water', 0, 3),
         fixture('bread', 5, 3), fixture('counter', 5, 7)];
-    if (expanded) for (const f of fixtures) if (isRack(f.kind)) f.level = 2;
-    return { size: 0, fixtures };
+    for (const f of fixtures) {
+        f.x += (sizes[size].width - sizes[0].width) / 2;
+        f.y += (sizes[size].height - sizes[0].height) / 2;
+        if (expanded && isRack(f.kind)) f.level = 2;
+    }
+    return { size, fixtures };
+}
+
+// Each playable store begins stocked, with a clear approach to every display.
+export function starterLayout(size: number): Layout {
+    if (!size) return defaultLayout();
+    const xs = size === 1 ? [1, 6] : size === 2 ? [1, 5, 10] : [1, 5, 11, 16];
+    const ys = size === 1 ? [0, 3, 6] : size === 2 ? [1, 5, 9] : [1, 5, 9, 13];
+    const kinds: Sku[] = ['cola', 'chips', 'water', 'bread'];
+    const fixtures: Fixture[] = [];
+    for (const y of ys) for (const x of xs) fixtures.push(fixture(kinds[fixtures.length % 4], x, y));
+    const tills = size === 1 ? [6] : size === 2 ? [1, 10] : [5, 12];
+    fixtures.splice(4, 0, ...tills.map(x => fixture('counter', x, sizes[size].height - 3)));
+    return { size, fixtures };
 }
 
 export function copyLayout(layout: Layout): Layout {
-    return { size: layout.size, fixtures: layout.fixtures.map(f => ({ ...f })) };
+    return { ...layout, fixtures: layout.fixtures.map(f => ({ ...f })) };
 }
 
 export function resetLayout(layout: Layout) {
-    const initial = defaultLayout();
-    const offset = sizes[layout.size].width / 2 - 4;
+    const initial = defaultLayout(false, layout.size);
     layout.fixtures.forEach((f, i) => {
         const original = initial.fixtures[i];
         f.stored = !original;
         if (original) {
-            f.x = original.x + offset;
+            f.x = original.x;
             f.y = original.y;
             f.rotated = false;
         }
     });
     const [cola, chips, water, bread, counter] = layout.fixtures;
-    water.y = footprint(cola).h + 1;
-    bread.y = footprint(chips).h + 1;
+    water.y = cola.y + footprint(cola).h + 1;
+    bread.y = chips.y + footprint(chips).h + 1;
     counter.y = Math.min(sizes[layout.size].height - 2, bread.y + footprint(bread).h + 2);
 }
 
@@ -84,7 +130,6 @@ export function blockedRacks(layout: Layout) {
 
 export function grid(layout: Layout) {
     const { width, height } = sizes[layout.size];
-    const cell = Math.min(328 / width, 410 / height);
     const left = 180 - cell * width / 2, top = 445 - cell * height / 2;
     const center = (x: number, y: number) => ({ x: left + (x + 0.5) * cell, y: top + (y + 0.5) * cell });
     const point = (p: Point) => ({ x: Math.floor((p.x - left) / cell), y: Math.floor((p.y - top) / cell) });
@@ -92,9 +137,12 @@ export function grid(layout: Layout) {
 }
 
 export function layoutCost(original: Layout, next: Layout) {
-    if (next.size < original.size || next.fixtures.length < original.fixtures.length) throw Error('不能移除已购物品');
-    let cost = 0;
-    for (let i = original.size + 1; i <= next.size; i++) cost += sizes[i].price;
+    if (next.size !== original.size) throw Error('开店后面积固定，无法更改');
+    if (next.fixtures.length < original.fixtures.length) throw Error('不能移除已购物品');
+    const oldFloor = original.flooring ?? 0, newFloor = next.flooring ?? 0;
+    if (!Number.isInteger(newFloor) || !finishes[newFloor] || newFloor < oldFloor)
+        throw Error('地板只能升级');
+    let cost = area(next.size) * (finishes[newFloor].rate - finishes[oldFloor].rate);
     next.fixtures.forEach((f, i) => {
         const old = original.fixtures[i];
         if (old && (old.kind !== f.kind || f.level < old.level)) throw Error('货架信息不匹配');
@@ -142,7 +190,7 @@ export function plan(layout: Layout, existing = false): Routes {
     }
     const size = sizes[layout.size];
     if (racks > size.racks || checkouts > size.counters || layout.fixtures.length - racks - checkouts > 8)
-        throw Error('设施数量超限，请先扩建');
+        throw Error('已超过本店的设施上限');
     const neighbors = (id: number) => [id - width, id + width, id - 1, id + 1].filter(n =>
         n >= 0 && n < width * height && !occupied.has(n) && Math.abs(n % width - id % width) <= 1);
     function search(start: number, end?: number, avoid?: Set<number>) {
@@ -275,7 +323,7 @@ export function plan(layout: Layout, existing = false): Routes {
 
 export function quote(shop: ShopState, next: Layout) {
     const routes = plan(next);
-    const cost = layoutCost(shop.layout ?? defaultLayout(shop.expanded), next);
+    const cost = layoutCost(shop.layout ?? defaultLayout(shop.expanded, shop.site.size), next);
     const shortage = shop.layoutShortage(next);
     if (shortage) throw Error('退货还需 ' + shortage + ' 个后仓空位');
     if (cost && cost > shop.cash) throw Error('现金还差 ¥' + (cost - shop.cash));

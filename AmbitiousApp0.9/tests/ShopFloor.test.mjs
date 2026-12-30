@@ -23,6 +23,36 @@ function snapshot(shop, floor) {
         paused: true, preparing: false });
 }
 
+test('instant settlement clears paid, queued, carrying and new shoppers exactly once', () => {
+    const shop = new ShopState();
+    const floor = new ShopFloor(shop, shelf);
+    floor.enter('cola');
+    floor.enter('cola');
+    until(floor, () => floor.visits.some(v => v.stage === 'pay'));
+    floor.enter('bread');
+    floor.settleAll();
+    floor.settleAll();
+    assert.equal(floor.visits.length, 0);
+    assert.equal(shop.stock.cola.shelf, 4);
+    assert.equal(shop.stock.bread.shelf, 5);
+    assert.equal(shop.cash, 1015);
+    assert.equal(shop.closeDay().sold, 3);
+});
+
+test('instant settlement preserves picked goods and records only genuine shortages', () => {
+    const shop = new ShopState();
+    for (let i = 0; i < 5; i++) shop.serve('cola');
+    const floor = new ShopFloor(shop, shelf);
+    floor.enter('cola');
+    until(floor, () => floor.visits[0].stage === 'carry');
+    floor.enter('cola');
+    floor.settleAll();
+    assert.equal(floor.visits.length, 0);
+    assert.equal(shop.stock.cola.shelf, 0);
+    assert.equal(shop.missed, 1);
+    assert.equal(shop.closeDay().sold, 6);
+});
+
 test('a later shopper reaches the line first, the others advance only after payment', () => {
     let shop = new ShopState();
     let floor = new ShopFloor(shop, shelf);
@@ -93,12 +123,12 @@ test('reject missing shoppers, duplicate IDs, and a second simultaneous checkout
     assert.throws(() => ShopState.restore(saved.shop));
 });
 
-test('arrival times vary within the same waves and reload without reshuffling', () => {
+test('continuous arrivals vary within the same business hours and reload without reshuffling', () => {
     for (const day of [1, 6]) {
         const a = new ShopHours(day, () => 0.1);
         const b = new ShopHours(day, () => 0.9);
         assert.notDeepEqual(a.arrivals, b.arrivals);
-        assert.ok(a.nextTime(1) - a.nextTime(0) < 4);
+        assert.ok(a.nextTime(1) - a.nextTime(0) >= 10);
         assert.equal(a.arrivals.length, day === 6 ? 60 : 50);
         for (let i = 0; i < a.arrivals.length; i++) {
             assert.ok(a.ready(i));

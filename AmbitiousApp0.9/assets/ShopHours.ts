@@ -10,39 +10,36 @@ const waves = [
 
 export function isWeekend(day: number) { return day % 7 === 6 || day % 7 === 0; }
 
-function schedule(weekend: boolean, random?: () => number, alreadyAdmitted = 0) {
-    const periods = waves.map(w => ({ ...w, visitors: weekend ? Math.round(w.visitors * 1.2) : w.visitors }));
+export function dailyVisitors(weekend: boolean, attraction: number) {
+    return Math.round((weekend ? 60 : 50) * (100 + attraction) / 100);
+}
+
+function schedule(weekend: boolean, attraction: number, random?: () => number) {
+    // Round cumulative targets so rounding individual periods cannot change the daily total.
+    let weight = 0, assigned = 0;
+    const total = dailyVisitors(weekend, attraction);
+    const periods = waves.map(w => {
+        weight += w.visitors;
+        const target = Math.round(total * weight / 50);
+        const visitors = target - assigned;
+        assigned = target;
+        return { ...w, visitors };
+    });
     const arrivals: number[] = [];
-    for (const wave of periods) {
-        const interval = (wave.end - wave.start) / wave.visitors;
-        // Keep each wave's headcount. A rush can now fill a long aisle.
-        const peak = wave.visitors >= 15;
-        const offset = Math.max(0, alreadyAdmitted - arrivals.length);
-        const openingGroup = random ? (peak ? 6 : 5) + Math.floor(random() * 2) : 1;
-        for (let i = 0; i < wave.visitors;) {
-            let time = wave.start + i * interval;
-            if (!random || arrivals.length < alreadyAdmitted) {
-                arrivals.push(time);
-                i++;
-                continue;
-            }
-            const first = i === 0 || arrivals.length === alreadyAdmitted;
-            const size = Math.min(wave.visitors - i, first ? openingGroup : 1 + Math.floor(random() * (peak ? 4 : 2)));
-            if (!first) {
-                // Spread the remaining visitors across the wave instead of leaving a long gap.
-                const remaining = wave.visitors - offset - openingGroup;
-                const slot = (wave.end - wave.start - offset * interval) / (remaining + 1);
-                time = wave.start + offset * interval + slot * (i - offset - openingGroup + 1 + (random() - 0.5) * 0.5);
-            }
-            arrivals.push(time);
-            for (let j = 1; j < size; j++) {
-                time += 0.9 + random() * 0.75;
-                arrivals.push(time);
-            }
-            i += size;
-        }
+    for (const period of periods) {
+        spread(arrivals, period.start, period.end, period.visitors, random);
     }
     return { periods, arrivals };
+}
+
+// One customer per slot. Even at opposite jitter extremes the gap is at least a third of a slot.
+function spread(times: number[], start: number, end: number, count: number, random?: () => number) {
+    if (!count) return;
+    const interval = (end - start) / count;
+    for (let i = 0; i < count; i++) {
+        const jitter = i && random ? (random() * 2 - 1) / 3 : 0;
+        times.push(start + (i + jitter) * interval);
+    }
 }
 
 export function clockText(minutes: number) {
@@ -54,22 +51,22 @@ export class ShopHours {
     private minutes = opening;
     readonly weekend: boolean;
     private readonly schedule: ReturnType<typeof schedule>;
-    constructor(day = 1, random: (() => number) | null = Math.random) {
+    constructor(day = 1, random: (() => number) | null = Math.random, attraction = 0) {
         this.weekend = isWeekend(day);
-        this.schedule = schedule(this.weekend, random ?? undefined);
+        this.schedule = schedule(this.weekend, attraction, random ?? undefined);
     }
     get exactTime() { return this.minutes; }
     get arrivals() { return this.schedule.arrivals; }
 
-    static restore(minutes: number, admitted: number, day = 1, saved?: number[]) {
+    static restore(minutes: number, admitted: number, day = 1, saved?: number[], grouped = false, attraction = 0) {
         // Use the old evenly spaced timetable to validate legacy saves.
-        const clock = new ShopHours(day, null);
+        const clock = new ShopHours(day, null, attraction);
         const { arrivals } = clock.schedule;
         if (saved !== undefined) {
             if (!Array.isArray(saved) || saved.length !== arrivals.length || saved.some((time, i) => {
                 const wave = clock.schedule.periods.find(w => arrivals[i] < w.end);
                 return !Number.isFinite(time) || time < wave.start || time >= wave.end
-                    || (i > 0 && time <= saved[i - 1]) || (arrivals[i] === wave.start && time !== wave.start);
+                    || (i > 0 && time <= saved[i - 1]) || (i === 0 && time !== opening);
             })) throw Error('无效的到店时间');
             clock.schedule.arrivals = saved.slice();
         }
@@ -77,10 +74,29 @@ export class ShopHours {
             || minutes < (clock.arrivals[admitted - 1] ?? opening) || minutes > clock.nextTime(admitted))
             throw Error('营业时间与客流不符');
         clock.minutes = minutes;
-        // Keep the next promised visit, then spread the remaining arrivals into random groups.
-        if (saved === undefined) clock.schedule.arrivals = schedule(clock.weekend, Math.random, admitted).arrivals;
+        // Preserve completed arrivals. Migrate only the unseen part of old rush schedules.
+        if (grouped || saved === undefined) {
+            const times = clock.arrivals.slice(0, admitted);
+            let total = 0;
+            for (const period of clock.schedule.periods) {
+                total += period.visitors;
+                const remaining = total - times.length;
+                if (remaining <= 0) continue;
+                const start = remaining === period.visitors ? period.start : grouped && saved
+                    ? minutes + (period.end - minutes) / (remaining + 1) : clock.nextTime(admitted);
+                spread(times, start, period.end, remaining, Math.random);
+            }
+            clock.schedule.arrivals = times;
+        }
         return clock;
     }
+    // A background store shares the displayed time but has its own arrival schedule.
+    follow(minutes: number, admitted: number) {
+        this.minutes = minutes;
+        while (admitted < this.arrivals.length && this.arrivals[admitted] <= minutes) admitted++;
+        return admitted;
+    }
+
     get time() { return Math.floor(this.minutes); }
     get ended() { return this.minutes >= closing; }
     get wave() {
@@ -104,5 +120,12 @@ export class ShopHours {
         return this.schedule.arrivals.filter(time => time < this.wave.end).length;
     }
 
-    skip() { this.minutes = this.wave.end; }
+    skip() {
+        const next = this.waveEndCount;
+        this.minutes = this.wave.end;
+        // Leave the floor empty until the next shopper is due, including after a reload.
+        if (!this.ended && this.arrivals[next] === this.minutes) {
+            this.arrivals[next] = (this.minutes + this.arrivals[next + 1]) / 2;
+        }
+    }
 }

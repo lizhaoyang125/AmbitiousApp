@@ -86,14 +86,12 @@ test('storing a stocked rack returns goods only if storage has sufficient space'
 });
 
 test('expanded floor supports simultaneous checkouts and saves during each leg of a route', () => {
-    let shop = new ShopState();
-    const layout = defaultLayout();
-    layout.size = 2;
-    resetLayout(layout);
-    layout.fixtures.push(fixture('counter', 10, 10), fixture('water', 0, 7), fixture('plant', 4, 6));
+    let shop = new ShopState(1000, 1, { size: 2, mode: 'rent' });
+    const layout = defaultLayout(false, 2);
+    layout.fixtures.push(fixture('counter', 0, 12), fixture('water', 0, 7), fixture('plant', 4, 9));
     const routes = plan(layout);
     commitLayout(shop, layout);
-    assert.equal(shop.cash, 413);
+    assert.equal(shop.cash, 853);
     assert.equal(shop.shelfCapacity('water'), 12);
     assert.equal(routes.desks.length, 2);
     const positions = routes.desks.flatMap(d => d.spots.map(p => JSON.stringify(p)));
@@ -124,7 +122,7 @@ test('expanded floor supports simultaneous checkouts and saves during each leg o
     assert.ok(simultaneous);
     assert.equal(floor.visits.length, 0);
     assert.equal(shop.ledger.length, 3);
-    assert.equal(shop.cash, 425);
+    assert.equal(shop.cash, 865);
 });
 
 test('unaffordable construction and invalid downgrades leave the original fixtures alone', () => {

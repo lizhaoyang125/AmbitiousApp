@@ -1,5 +1,6 @@
 import { _decorator, Component, Graphics, UITransform, view } from 'cc';
 import { EDITOR } from 'cc/env';
+import { format } from './ShopState';
 import { paint } from './ShopUI';
 const { ccclass, property, executeInEditMode, requireComponent } = _decorator;
 
@@ -107,6 +108,50 @@ export class ShopVisual extends Component {
 
 export function drawProduct(box: ReturnType<typeof paint>, sku: string, x: number, y: number) {
     const cream = "#fff5d8";
+    const pixel = (dx:number, dy:number, w:number, h:number, c:string) => box(x+dx,y+dy,w,h,c);
+    const navy = '#23384c', blue = '#63cfe3', pink = '#f091ac';
+    if (format === 1) {
+        if (sku === 'cola') {
+            pixel(0,7,20,7,cream); pixel(4,5,12,20,cream); pixel(8,5,4,3,'#dfa751');
+            pixel(5,16,10,3,'#df6157');
+        } else if (sku === 'chips') {
+            pixel(3,4,14,9,'#5285b7'); pixel(3,12,6,14,'#5182b0'); pixel(11,12,6,14,'#436892');
+            pixel(3,5,14,2,navy); pixel(9,5,2,2,cream);
+        } else if (sku === 'water') {
+            pixel(5,4,10,11,pink); pixel(8,4,4,4,cream);
+            for(let i=0;i<4;i++) pixel(4-i,13+i*3,12+i*2,3,pink);
+            pixel(5,12,10,2,'#b53558');
+        } else {
+            pixel(3,9,12,11,'#eb7f43'); pixel(5,7,8,3,'#ffd089'); pixel(2,18,18,4,'#ffc458'); pixel(9,11,4,4,cream);
+        }
+        return;
+    }
+    if (format === 2) {
+        if (sku === 'chips') {
+            pixel(3,5,14,3,cream); pixel(1,8,3,11,cream); pixel(16,8,3,11,cream);
+            for (const a of [1,14]) { pixel(a,15,5,9,navy); pixel(a,16,4,6,blue); }
+        } else if (sku === 'bread') {
+            pixel(0,10,20,14,navy); pixel(4,6,9,5,navy); pixel(1,11,18,4,'#bdcbd6');
+            pixel(6,12,10,10,navy); pixel(8,14,6,6,blue); pixel(9,15,2,2,cream);
+        } else {
+            const a = sku === 'cola' ? 4 : 0;
+            pixel(a,3,20-a*2,23,navy); pixel(a+2,5,16-a*2,17,blue);
+            pixel(a+2,15,16-a*2,7,'#6082db'); pixel(a+3,6,3,6,cream); pixel(9,23,3,2,cream);
+        }
+        return;
+    }
+    if (format === 3 && sku !== 'bread') {
+        if (sku === 'chips') {
+            pixel(2,12,16,10,'#d94436'); pixel(4,10,12,15,'#f15533');
+            pixel(9,6,2,6,navy); pixel(11,5,6,4,'#85bf4a'); pixel(5,13,3,4,cream);
+        } else if (sku === 'water') {
+            pixel(4,6,12,9,'#69c9ad'); pixel(2,13,16,13,'#60c9ac');
+            pixel(10,3,6,4,'#fdab38'); pixel(6,8,4,5,navy); pixel(5,16,10,7,cream);
+        } else {
+            pixel(4,7,13,19,cream); pixel(5,4,10,4,'#7bbde8'); pixel(4,14,13,8,'#578bce'); pixel(8,15,5,5,cream);
+        }
+        return;
+    }
     if(sku==='chips'){
         box(x,y+3,21,24,'#f09c25');
         box(x-1,y+2,23,3,'#ffd464');box(x-1,y+24,23,3,'#fbd05a');

@@ -1,16 +1,40 @@
 import type { Layout } from './ShopLayout';
 
-export const products = {
+const groceries = {
     cola:  { name: '可乐',   price: 5, cost: 3, capacity: 6 },
     chips: { name: '薯片',   price: 7, cost: 4, capacity: 6 },
     water: { name: '矿泉水', price: 2, cost: 1, capacity: 6 },
     bread: { name: '面包',   price: 5, cost: 3, capacity: 6 },
 } as const;
 
-export type Sku = keyof typeof products;
+export type Sku = keyof typeof groceries;
+type Catalog = Record<Sku, { name: string; price: number; cost: number; capacity: number }>;
+const item = (name: string, price: number, cost: number) => ({ name, price, cost, capacity: 6 });
+export const shops: { title: string; color: string; catalog: Catalog }[] = [
+    { title: '便利店', color: '#397158', catalog: groceries },
+    { title: '服装店', color: '#a84f69', catalog: {
+        cola: item('短袖', 39, 19), chips: item('牛仔裤', 69, 38),
+        water: item('连衣裙', 89, 48), bread: item('棒球帽', 29, 14) } },
+    { title: '数码店', color: '#326682', catalog: {
+        cola: item('手机', 699, 550), chips: item('耳机', 89, 50),
+        water: item('平板', 499, 390), bread: item('相机', 399, 300) } },
+    { title: '综合超市', color: '#a15a24', catalog: {
+        cola: item('牛奶', 8, 5), chips: item('苹果', 6, 3),
+        water: item('洗衣液', 25, 15), bread: item('面包', 5, 3) } },
+];
+
+// A play session (including its branches) uses a single catalog. Select it before decoding its save.
+export let format = 0;
+export let products: Catalog = groceries;
+export function selectCatalog(index: number) {
+    format = index;
+    products = shops[index].catalog;
+    initialStockCost = stockCost();
+    branchFunding = branchCash + setupFee + initialStockCost;
+}
 export const skus = Object.keys(products) as Sku[];
 
-export const sportsDay = (day: number) => day === 2;
+export const sportsDay = (day: number) => format === 0 && day === 2;
 // Indexed by arrivals, never by successful sales. Reloads and fast-forward use the same queue.
 const sportsRequests: Sku[] = ['water', 'chips', 'water', 'bread', 'water', 'water', 'chips', 'water', 'bread', 'water'];
 export function sportsDemand(index: number): Sku {
@@ -49,7 +73,28 @@ interface Sale {
     readonly cost: number;
 }
 
+export const initialCash = 1000;
 export const dailyRent = 80;
+export type Tenure = 'rent' | 'build' | 'buy';
+export type Site = Readonly<{ size: number; mode: Tenure }>;
+export const tenureNames = { rent: '租用', build: '新建', buy: '购买' };
+const basicSite: Site = { size: 0, mode: 'rent' };
+const rates = [
+    { rent: dailyRent, build: 160, buy: 480 },
+    { rent: 90, build: 250, buy: 600 },
+    { rent: 100, build: 360, buy: 760 },
+    { rent: 110, build: 480, buy: 920 },
+];
+
+export function siteTerms(site: Site) {
+    if (!site || !Number.isInteger(site.size) || !rates[site.size]
+        || typeof site.mode !== 'string' || !Object.prototype.hasOwnProperty.call(tenureNames, site.mode)) throw Error('无效的店铺类型');
+    const rate = rates[site.size];
+    return {
+        upfront: site.mode === 'rent' ? 0 : rate[site.mode],
+        rent: site.mode === 'buy' ? 0 : site.mode === 'build' ? rate.rent / 2 : rate.rent,
+    };
+}
 export const expansionCost = 120;
 export const dailyWage = 12;
 export const managerWage = 16;
@@ -57,9 +102,10 @@ export const chainUnlock = 8;
 export const branchCash = 150;
 export const setupFee = 100;
 const initialReserve = 12;
-export const initialStockCost = skus.reduce((sum, sku) =>
+const stockCost = () => skus.reduce((sum, sku) =>
     sum + (products[sku].capacity + initialReserve) * products[sku].cost, 0);
-export const branchFunding = branchCash + setupFee + initialStockCost;
+export let initialStockCost = stockCost();
+export let branchFunding = branchCash + setupFee + initialStockCost;
 export const expandedCapacity = 8;
 export const lowStock = 2;
 export type Investment = 'shelves' | 'clerk';
@@ -150,6 +196,9 @@ interface Basket {
 }
 
 export interface ShopSnapshot {
+    site?: Site;
+    branchSite?: Site;
+    legacyRent?: boolean;
     layout?: Layout;
     renovation?: number;
     firstDay?: number;
@@ -177,9 +226,13 @@ export interface ShopSnapshot {
 
 // A picked item belongs to its shopper until payment, even if another shopper pays first.
 export class ShopState {
+    readonly site: Site;
+    private branchSite?: Site;
+    private legacyRent = false;
     private furniture?: Layout;
     private renovation = 0;
     get layout() { return this.furniture; }
+    get attraction() { return (this.layout?.flooring ?? 0) * 10; }
     readonly stock = {} as Record<Sku, { shelf: number; backroom: number }>;
     readonly misses = {} as Record<Sku, number>;
     readonly demand = {} as Record<Sku, number>;
@@ -204,7 +257,9 @@ export class ShopState {
     readonly capacity = 100;
 
     readonly firstDay: number;
-    constructor(openingCash = 1000, firstDay = 1) {
+    constructor(openingCash = initialCash, firstDay = 1, site: Site = basicSite) {
+        siteTerms(site);
+        this.site = Object.freeze({ size: site.size, mode: site.mode });
         this.dayNumber = this.firstDay = firstDay;
         this.openingCash = openingCash;
         for (const sku of skus) {
@@ -233,12 +288,15 @@ export class ShopState {
     get closed() { return !!this.report(this.day); }
     get expanded() { return this.expansionDay > 0; }
     get slotCapacity() { return this.expanded ? expandedCapacity : products.cola.capacity; }
-    get investment() { return this.renovation + (this.expansionDay === this.day ? expansionCost : 0); }
+    get rent() { return this.legacyRent ? dailyRent : siteTerms(this.site).rent; }
+    get sitePayment() { return this.day === 1 ? siteTerms(this.site).upfront : 0; }
+    get investment() { return this.sitePayment + this.renovation + (this.expansionDay === this.day ? expansionCost : 0); }
     get managed() { return this.manager; }
     get branch() { return this.firstDay > 1; }
-    get branchPayment() { return this.branchDay === this.day ? branchFunding : 0; }
+    get branchPayment() { return this.branchDay === this.day ? this.funding : 0; }
+    private get funding() { return branchFunding + siteTerms(this.branchSite ?? basicSite).upfront; }
     get wages() { return this.manager ? managerWage : this.staffed ? dailyWage : 0; }
-    get cash() { return this.openingCash + this.revenue - this.spending - this.investment - this.branchPayment - this.wages - (this.closed ? dailyRent : 0); }
+    get cash() { return this.openingCash + this.revenue - this.spending - this.investment - this.branchPayment - this.wages - (this.closed ? this.rent : 0); }
     get occupied() { return skus.reduce((sum, sku) => sum + this.stock[sku].backroom, 0); }
     get missed() { return skus.reduce((n, sku) => n + this.misses[sku], 0); }
     get missedGross() {
@@ -258,10 +316,12 @@ export class ShopState {
         return true;
     }
 
-    openBranch() {
-        if (!this.canManage || !this.manager || this.cash < branchFunding + dailyRent) return null;
+    openBranch(site: Site = basicSite) {
+        if (!this.canManage || !this.manager || this.cash < branchFunding + siteTerms(site).upfront + this.rent) return null;
+        const branch = new ShopState(branchCash, this.day, site);
+        this.branchSite = branch.site;
         this.branchDay = this.day;
-        return new ShopState(branchCash, this.day);
+        return branch;
     }
 
     invest(option: Investment) {
@@ -300,9 +360,11 @@ export class ShopState {
 
     // Apply a validated floor plan and its quote together, returning surplus stock to storage.
     applyLayout(layout: Layout, cost: number) {
-        if (this.closed || this.admitted || !Number.isSafeInteger(cost) || cost < 0
+        const level = layout.flooring ?? 0;
+        if (!Number.isInteger(level) || level > 2 || level < (this.layout?.flooring ?? 0)) return false;
+        if (layout.size !== this.site.size || this.closed || this.admitted || !Number.isSafeInteger(cost) || cost < 0
             || (cost > 0 && cost > this.cash) || this.layoutShortage(layout)) return false;
-        this.furniture = { size: layout.size, fixtures: layout.fixtures.map(f => ({ ...f })) };
+        this.furniture = { ...layout, fixtures: layout.fixtures.map(f => ({ ...f })) };
         this.renovation += cost;
         for (const sku of skus) {
             const stock = this.stock[sku];
@@ -389,6 +451,7 @@ export class ShopState {
         const single = this.visitors.size === 1 && this.visitors.get(this.admitted);
         return {
             firstDay: this.firstDay, managed: this.manager, branchDay: this.branchDay,
+            site: this.site, branchSite: this.branchSite, legacyRent: this.legacyRent,
             layout: this.layout, renovation: this.renovation,
             delivery: this.scheduled, costs: this.costs,
             stock: this.stock, misses: this.misses, visitor: single ? single.sku : null,
@@ -405,9 +468,12 @@ export class ShopState {
         const other = background && ShopState.restore(background);
         const first = state.branch ? other : state;
         const branch = state.branch ? state : other;
+        if (first && branch && !first.branchSite && !branch.legacyRent) throw Error('缺少分店合同');
+        if (first?.branchSite && (!branch || first.branchSite.size !== branch.site.size
+            || first.branchSite.mode !== branch.site.mode)) throw Error('分店合同不匹配');
         if (!first || first.branch || (branch ? !branch.branch || first.branchDay !== branch.firstDay : !!first.branchDay)
             || (other && (other.day !== state.day || other.closed !== state.closed
-                || other.admitted !== state.admitted || other.visitors.size))) throw Error('门店进度不一致');
+                || (other.attraction === state.attraction && other.admitted !== state.admitted) || other.visitors.size))) throw Error('门店进度不一致');
         return { state, other };
     }
 
@@ -417,7 +483,15 @@ export class ShopState {
         const validCost = (sku: Sku, n: number) => n === products[sku].cost || n === wholesaleCost(sku);
         const validSale = (sale: Sale) => count(sale.id) && sale.id > 0 && skus.indexOf(sale.sku) >= 0
             && validCost(sale.sku, sale.cost) && count(sale.price);
-        const shop = new ShopState(data.openingCash, data.firstDay ?? 1);
+        const site = data.site === undefined ? { size: data.layout?.size ?? 0, mode: 'rent' as const } : data.site;
+        const shop = new ShopState(data.openingCash, data.firstDay ?? 1, site);
+        if (data.layout && data.layout.size !== site.size) throw Error('存档中的店铺面积不匹配');
+        shop.legacyRent = data.site === undefined || data.legacyRent === true;
+        if (data.branchSite) {
+            siteTerms(data.branchSite);
+            if (!data.branchDay) throw Error('无效的分店合同');
+            shop.branchSite = Object.freeze({ ...data.branchSite });
+        }
         shop.manager = data.managed ?? false;
         shop.branchDay = data.branchDay ?? 0;
         if (!count(shop.firstDay) || shop.firstDay < 1 || shop.firstDay > data.day
@@ -432,7 +506,11 @@ export class ShopState {
         shop.dayNumber = data.day;
         shop.renovation = data.renovation ?? 0;
         if (!count(shop.renovation) || (shop.renovation && !data.layout)) throw Error('无效的装修支出');
-        if (data.layout) shop.furniture = { size: data.layout.size, fixtures: data.layout.fixtures.map(f => ({ ...f })) };
+        if (data.layout) {
+            const level = data.layout.flooring ?? 0;
+            if (!Number.isInteger(level) || level < 0 || level > 2) throw Error('地板等级无效');
+            shop.furniture = { ...data.layout, fixtures: data.layout.fixtures.map(f => ({ ...f })) };
+        }
         shop.expansionDay = data.expansionDay ?? 0;
         shop.staffed = data.staffed ?? false;
         shop.manualFills = data.manualFills ?? 0;
@@ -446,7 +524,8 @@ export class ShopState {
         shop.doubleWater = data.doubleWater === true;
         for (const report of data.reports) {
             if (report.day !== shop.reports.length + shop.firstDay || !Array.isArray(report.items)
-                || (report.branchPayment ?? 0) !== (report.day === shop.branchDay ? branchFunding : 0)
+                || (report.branchPayment ?? 0) !== (report.day === shop.branchDay ? shop.funding : 0)
+                || report.rent !== shop.rent
                 || (report.managed && (shop.branch || report.wages !== managerWage))
                 || report.items.length !== skus.length || report.items.some((item, i) =>
                     item.sku !== skus[i] || ![item.sold, item.missed, item.revenue].every(count) || !decimal(item.cost) || item.cost < 0)
@@ -553,11 +632,11 @@ export class ShopState {
         const report: DayReport = {
             day: this.day, items, sold: this.sales.length, missed: this.missed,
             revenue: this.revenue, cost: this.cost, gross: this.gross,
-            spending: this.spending, rent: dailyRent, profit: amount(this.gross - dailyRent - this.wages),
+            spending: this.spending, rent: this.rent, profit: amount(this.gross - this.rent - this.wages),
             slotCapacity: this.slotCapacity, investment: this.investment, wages: this.wages,
             managed: this.manager, branchPayment: this.branchPayment,
             manualFills: this.manualFills, autoFills: this.autoFills,
-            openingCash: this.openingCash, closingCash: this.cash - dailyRent,
+            openingCash: this.openingCash, closingCash: this.cash - this.rent,
         };
         if (this.layout) report.capacities = this.slots;
         if (this.day % 7 === 0) {
@@ -709,12 +788,12 @@ export class ShopState {
     arrive(sku: Sku): number {
         if (this.closed) throw new Error('今日已打烊');
         const id = this.nextId;
-        if (this.day > 1 && !this.admitted) this.startReplay();
+        if (!format && this.day > 1 && !this.admitted) this.startReplay();
         this.visitors.set(id, { id, sku, pending: null });
         this.demand[sku]++;
         const stock = this.stock[sku];
         if (this.manager && this.shelfCapacity(sku) && stock.shelf + stock.backroom <= lowStock) {
-            const count = Math.min(6, this.capacity - this.occupied, Math.floor((this.cash - dailyRent) / products[sku].cost));
+            const count = Math.min(6, this.capacity - this.occupied, Math.floor((this.cash - this.rent) / products[sku].cost));
             if (count > 0) this.buy({ [sku]: count }, true);
         }
         this.clerkRound();
@@ -785,8 +864,8 @@ export function chainTotals(...shops: ShopState[]) {
     return {
         cash: sum(s => s.cash), revenue: sum(s => s.revenue), gross: sum(s => s.gross),
         sold: sum(s => s.ledger.length), missed: sum(s => s.missed), wages: sum(s => s.wages),
-        rent: shops.length * dailyRent, spending: sum(s => s.spending),
-        profit: sum(s => s.gross - dailyRent - s.wages),
+        rent: sum(s => s.rent), spending: sum(s => s.spending),
+        profit: sum(s => s.gross - s.rent - s.wages),
         investment: sum(s => s.investment + s.branchPayment) - internalTransfer,
         inventory: sum(s => skus.reduce((n, sku) => n + s.stockValue(sku), 0)),
     };

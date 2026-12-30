@@ -3,10 +3,12 @@
 !/assets/ShopVisual.ts.meta
 !/assets/ShopState.ts.meta
 !/assets/ShopGame.ts.meta
+!/assets/ShopMenu.ts.meta
 !/assets/ShopFloor.ts.meta
 !/assets/ShopLayout.ts.meta
 !/assets/ShopFurnishings.ts.meta
 !/assets/ShopEditor.ts.meta
+!/assets/ShopViewport.ts.meta
 !/assets/ShopUI.ts.meta
 
 # Local licensed sprite cuts. Regenerate with tools/Import-ShopTiles.ps1.

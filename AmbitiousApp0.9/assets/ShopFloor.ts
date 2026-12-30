@@ -172,7 +172,21 @@ export class ShopFloor {
         return true;
     }
 
-    // Use the same transitions for normal play, fast-forward and switching stores.
+    // Pay the checkout line first. Paid and missed visits may still be walking out.
+    settleAll() {
+        for (const v of this.line) {
+            if (v.stage !== 'pay' && !this.shop.pay(v.id)) throw Error('收款状态异常');
+        }
+        for (const { id, sku, stage } of this.visits) {
+            if (stage === 'pick' || stage === 'carry') {
+                if (!this.shop.pay(id)) throw Error('收款状态异常');
+            } else if (stage === 'enter' || stage === 'choose' || stage === 'wait') {
+                if (this.shop.pick(id, sku)) this.shop.pay(id);
+                else if (!this.shop.miss(id, sku)) throw Error('漏单状态异常');
+            }
+        }
+        this.visits.length = 0;
+    }
     tick(dt: number) {
         let changed = false;
         for (const v of this.visits.slice()) {

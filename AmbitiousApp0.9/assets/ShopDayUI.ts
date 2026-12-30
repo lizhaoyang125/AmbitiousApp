@@ -1,7 +1,7 @@
 import { Label, Node, Sprite, SpriteFrame } from 'cc';
-import { compareShelves, dailyWage, DayReport, expandedCapacity, expansionCost, Investment, lowStock, products, skus, ShopState, sportsDay } from './ShopState';
+import { format, compareShelves, dailyWage, DayReport, expandedCapacity, expansionCost, Investment, lowStock, products, skus, ShopState, sportsDay } from './ShopState';
 import { drawProduct } from './ShopVisual';
-import { clockText, closing, ShopHours } from './ShopHours';
+
 import { button, caption, cream, green, ink, money, orange, paint, part, styleButton } from './ShopUI';
 
 export function dayCard(root: Node, name: string, height: number, title: string, canCompare = false) {
@@ -19,33 +19,14 @@ export function dayCard(root: Node, name: string, height: number, title: string,
     return { modal, card, box };
 }
 
-export function skipDialog(root: Node, hours: ShopHours, shop: ShopState, finish: (skip: boolean) => void) {
-    const wave = hours.wave;
-    const end = clockText(wave.end);
-    const last = wave.end === closing;
-    const { modal, card, box } = dayCard(root, 'Skip', 329, wave.name + '  ·  快进至 ' + end);
-    const remaining = hours.waveEndCount - shop.ledger.length - shop.missed;
-    caption(card, 'Remaining', 163, 82, 294, 17, '本波还有 ' + remaining + ' 位顾客未结算');
-    box(14, 106, 298, 68, '#f6e9c6');
-    skus.forEach((sku, i) => {
-        const x = 52 + i * 74;
-        const count = shop.stock[sku].shelf;
-        caption(card, sku, x, 124, 70, 14, products[sku].name, ink);
-        caption(card, sku + 'Stock', x, 152, 70, 17, shop.shelfCapacity(sku) ? count + ' 件' : '已撤架', count ? green : orange);
-    });
-    caption(card, 'Notice', 163, 201, 300, 15, shop.managed ? '店长会自动上架，预留租金后按需进货。' : shop.wages ? '理货员照常补货，后仓空了就会缺货。' : '按架上余量成交，不自动补货。', ink);
-    caption(card, 'Risk', 163, 228, 300, 15, last ? '缺货记漏单，结完最后一单后扣租。' : '缺货记漏单，可先返回店内补货。', orange);
-    button(card, 'Cancel', 87, 284, 134, '返回店内', () => finish(false), 'quiet');
-    button(card, 'SkipNow', 238, 284, 138, last ? '快进至打烊' : '确认快进', () => finish(true), 'accent');
-    return modal;
-}
+
 
 export function shelfDialog(root: Node, shop: ShopState, finish: (change: boolean) => void) {
     const { from, to, returning, space, shortage, allowed } = shop.shelfChange();
     const { modal, card, box } = dayCard(root, 'ShelfChange', 430, '开门前  ·  调整可乐区');
     const water = to === 'water';
     caption(card, 'Outlook', 163, 79, 300, 16, sportsDay(shop.day)
-        ? '今日校运会，预计 28 人买水、2 人买可乐' : '今天客流正常，四种商品都有人买', ink);
+        ? '今日校运会，矿泉水需求较高' : '今天客流正常，四种商品都有人买', ink);
     [from, to].forEach((sku, i) => {
         const x = 83 + 160 * i;
         box(x - 64, 104, 128, 99, i ? '#e0e8cb' : '#f6e9c6');
@@ -209,7 +190,7 @@ function comparisonPage(root: Node, report: DayReport, back: () => void, full = 
 export function settlement(root: Node, report: DayReport, previous: DayReport | undefined, next: () => void,
                            archive?: { first: number; count: number; show: (day: number) => void; week: () => void }, store = '') {
     const title = store ? store + ' · 第 ' + report.day + ' 天小票' : '第 ' + report.day + ' 天  ·  ' + (archive ? '历史小票' : '打烊小票');
-    const canCompare = report.day > 1;
+    const canCompare = !format && report.day > 1;
     const detailed = (report.day >= 3 || !!report.investment) && report.manualFills !== undefined;
     const extra = detailed ? 90 : 0;
     const { modal, card, box } = dayCard(root, archive ? 'History' : 'Settlement', 606 + extra, title, canCompare);
@@ -236,7 +217,7 @@ export function settlement(root: Node, report: DayReport, previous: DayReport | 
     ];
     if (detailed) {
         if (report.wages) rows.splice(2, 0, [report.managed ? '店长工资' : '理货工资', report.wages]);
-        else rows.splice(5, 0, [report.capacities ? '装修支出' : report.slotCapacity === expandedCapacity ? '货架扩容' : '投资支出', report.investment]);
+        else rows.splice(5, 0, ['投资支出', report.investment]);
         if (report.branchPayment) rows.splice(rows.length - 1, 0, ['分店拨款', report.branchPayment]);
         if (report.wages && report.investment) rows.splice(rows.length - 1, 0, ['装修支出', report.investment]);
         const expense = (r: DayReport) => (r.branchPayment || 0) + r.rent + r.spending + (r.wages || 0) + (r.investment || 0);
@@ -271,8 +252,8 @@ export function settlement(root: Node, report: DayReport, previous: DayReport | 
     } else {
         box(14, 507 + extra, 298, 30, '#f6e9c6');
         caption(card, 'Forecast', 163, 522 + extra, 292, 14, report.day % 7 === 0 ? '今晚可整箱订货 · 周一开门前配送'
-            : report.day % 7 === 6 ? '周日预计 60 人 · 晚上可批发订货'
-            : report.day % 7 === 5 ? '周末每天预计 60 人 · 记得提前备货'
+            : report.day % 7 === 6 ? '周日客流较多 · 晚上可批发订货'
+            : report.day % 7 === 5 ? '周末客流较多 · 记得提前备货'
             : sportsDay(report.day + 1)
             ? '明天校运会 · 矿泉水热销，可提前换架'
             : report.day === 2 ? '明天可投资 · 扩容货架或雇用理货员'
