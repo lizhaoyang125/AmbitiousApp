@@ -1,23 +1,27 @@
 import { game, instantiate, Node, Sprite, SpriteFrame, sys } from 'cc';
+import type { WarehouseAccess } from './CityWarehouse';
+import { cityMap } from './CityMap';
+import { OpenShop, rentalStores, showListings } from './CityMarket';
 import { area, sizes } from './ShopLayout';
 import { Progress, ShopSave } from './ShopSave';
 import { shops, skus } from './ShopState';
 import { button, caption, cream, green, ink, orange, paint, part, place } from './ShopUI';
 
-type Page = 'home' | 'start' | 'load' | 'switch' | 'awards' | 'exit' | 'reset';
-export function shopMenu(root: Node, walk: SpriteFrame[], open: (slot: number, fresh: boolean) => void,
-                         switching: boolean, manage: () => void) {
+type Page = 'home' | 'start' | 'load' | 'switch' | 'awards' | 'exit';
+export function shopMenu(root: Node, walk: SpriteFrame[], open: OpenShop,
+                         switching: boolean, manage: () => void, resume: () => void, storage?: WarehouseAccess) {
     const modal = part(root, 'ShopMenu', 180, 390, 360, 780);
     modal.on(Node.EventType.TOUCH_END, e => e.propagationStopped = true);
     const read = (slot: number) => new ShopSave(slot).load(sys.localStorage, (p: Progress) => {
         if (!p.shop || !Array.isArray(p.shop.sales) || !Array.isArray(p.shop.reports)) throw Error('存档异常');
-        return p.shop;
+        return {...p.shop,suspended:p.suspended};
     });
-    const saves = shops.map((_, i) => read(i));
-    const legacy = read(-1);
     let page: Node;
-    let selected = 0;
     function show(type: Page) {
+        const showSaves = type === 'load' || type === 'awards';
+        const saves = showSaves ? shops.map((_,i)=>read(i)) : [];
+        const legacy = showSaves ? read(-1) : null;
+        const rented = showSaves ? rentalStores().filter(s=>s.save && !s.branch) : [];
         if (page) { page.active = false; page.destroy(); }
         page = part(modal, type, 180, 390, 360, 780);
         const b = paint(page);
@@ -77,12 +81,14 @@ export function shopMenu(root: Node, walk: SpriteFrame[], open: (slot: number, f
             else caption(page,'Web',180,385,300,17,'下次回来可从「读取存档」继续',ink);
             back();
         } else if (type === 'awards') {
-            const data = [...saves,legacy].filter(Boolean);
+            const data = [...saves,legacy,...rented.map(s=>s.save)].filter(Boolean);
+            const formats = new Set(rented.map(s=>s.slot));
+            saves.forEach((save,i)=>{if(save)formats.add(i);});
             const sold = data.reduce((n,d)=>n+d.reports.reduce((s,r)=>s+r.sold,0)
                 + (d.reports.some(r=>r.day===d.day)?0:d.sales.length),0);
             const goals: [string,string,number,number][] = [
                 ['第一笔生意','完成一次收款',sold,1],['打烊时分','完成一天营业',data.filter(d=>d.reports.length).length,1],
-                ['街区探索家','体验四种店面',saves.filter(Boolean).length,4],['百单店主','累计完成 100 单',sold,100],
+                ['街区探索家','体验四种店面',formats.size,4],['百单店主','累计完成 100 单',sold,100],
             ];
             title('我的成就','按本机存档统计  ·  ' + goals.filter(g=>g[2]>=g[3]).length + ' / 4');
             goals.forEach(([name,desc,n,max],i)=>{
@@ -95,18 +101,12 @@ export function shopMenu(root: Node, walk: SpriteFrame[], open: (slot: number, f
                 if(n) b(40,y+77,280*Math.min(1,n/max),6,green);
             });
             back();
-        } else if (type === 'reset') {
-            title('重新开始',shops[selected].title + '已有进度');
-            caption(page,'Warning',180,290,310,16,'重新开始会替换这家店的当前存档。',ink);
-            button(page,'Resume',180,365,260,'继续原有进度',()=>open(selected,false));
-            button(page,'Restart',180,430,260,'确认重新开始',()=>open(selected,true),'accent');
-            button(page,'Back',180,720,260,'返回选店',()=>show('start'),'quiet');
+        } else if (type === 'start' || type === 'switch') {
+            cityMap(page,open,home,type==='switch'?manage:undefined,type==='switch'?resume:undefined,undefined,type==='switch'?storage:undefined);
         } else {
-            const loading = type==='load';
-            title(loading?'读取存档':type==='start'?'选择店面':'切换店面',
-                loading?'选择一家店继续营业':'四家店均已解锁，随时可以切换');
+            title('读取存档','选择一家店继续营业');
             shops.forEach(({title,color,catalog},i)=>{
-                const y=156+i*119, save=saves[i], disabled=loading&&!save;
+                const y=156+i*119, save=saves[i], disabled=!save;
                 const row=part(page,'Shop'+i,180,y+53,312,106);
                 const box=paint(row);
                 box(0,0,312,106,disabled?'#aa9f88':color);
@@ -117,15 +117,12 @@ export function shopMenu(root: Node, walk: SpriteFrame[], open: (slot: number, f
                 caption(row,'Name',150,24,120,19,title,color);
                 caption(row,'Status',249,24,96,13,save?'第 '+save.day+' 天':disabled?'暂无存档':'新店',ink);
                 caption(row,'Goods',196,54,211,13,skus.map(k=>catalog[k].name).join(' · '),ink);
-                caption(row,'Go',196,81,204,14,disabled?'尚未开始':type==='start'?'开始经营  ›':save?'继续经营  ›':'进入新店  ›',color);
-                if(!disabled) row.on(Node.EventType.TOUCH_END,()=>{
-                    selected=i;
-                    if(type==='start'&&save) show('reset');
-                    else open(i,!save);
-                });
+                caption(row,'Go',196,81,204,14,disabled?'尚未开始':save.suspended?'歇业中 · 复业并进店  ›':'继续经营  ›',color);
+                if(!disabled) row.on(Node.EventType.TOUCH_END,()=>open(i,false));
             });
-            if(type==='switch') button(page,'Manage',180,655,278,'当前店铺管理  ›',manage);
-            if(loading&&legacy) button(page,'Legacy',180,655,278,'原有门店存档  ·  第 '+legacy.day+' 天',()=>open(-1,false));
+            if(legacy) button(page,'Legacy',rented.length?104:180,655,rented.length?144:278,'原有存档 · 第 '+legacy.day+' 天',()=>open(-1,false));
+            if(rented.length) button(page,'Leased',legacy?256:180,655,legacy?144:278,'租赁门店 · '+rented.length+' 家',
+                ()=>showListings(page,rented,s=>open(s.slot,false,false,s.lease),true));
             back();
         }
     }

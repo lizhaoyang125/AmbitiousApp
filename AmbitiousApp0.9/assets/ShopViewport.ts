@@ -114,7 +114,7 @@ export class ShopViewport {
         };
     }
 
-    gameplay(tap: (i: number) => void) {
+    gameplay(tap: (i: number, event: EventTouch) => void) {
         const interior = this.root.getChildByName('Interior');
         const street = part(this.root, 'Street', 180, 390, 360, 780);
         street.setSiblingIndex(interior.getSiblingIndex() + 1);
@@ -170,7 +170,7 @@ export class ShopViewport {
             if (moved || Math.hypot(p.x-start.x, p.y-start.y) >= 6) return;
             const tile = this.tile(layout, p);
             const i = layout.fixtures.findIndex(f => contains(f, tile));
-            if (i >= 0) tap(i);
+            if (i >= 0) tap(i, event);
         });
         return (next: Layout) => {
             layout = next;
@@ -221,7 +221,6 @@ function streetscape(scene: Node, interior: Node) {
         b(6,168,348,5,'#967861');
         frame(110,171,140,42,ink,'#397158');
         b(114,174,132,2,'#7bad73');
-        // Raised brick perimeter and inset wooden floor.
         b(left-4,top-30,w+17,h+74,'#644a4060');
         frame(left-8,top-38,w+16,h+73,ink,trim);
         b(left-5,top-35,w+10,6,sun);

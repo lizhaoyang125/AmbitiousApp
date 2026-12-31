@@ -1,4 +1,4 @@
-import { Label, Node, Sprite, UITransform } from 'cc';
+import { EventTouch, Label, Node, Sprite, UITransform } from 'cc';
 import { blockedRacks, Fixture, footprint, grid, isRack, Layout } from './ShopLayout';
 import { format, shops, capacities, levelCapacity, products, ShopState, Sku } from './ShopState';
 import { caption, cream, green, ink, orange, paint, part, place } from './ShopUI';
@@ -51,7 +51,7 @@ function sprite(node: Node, source: Node, x: number, y: number, w: number, h: nu
     icon.getComponent(UITransform).setContentSize(w * 3, h * 3);
 }
 
-function rack(node: Node, f: Fixture, sku: Sku, count: number, width: number, height: number) {
+function rack(node: Node, f: Fixture, sku: Sku, count: number, width: number, height: number, changing: boolean) {
     const box = paint(node);
     const w = width - 3, h = height - 4;
     const trim = format && f.level === 1 ? shops[format].color : ['', '#bb7846', '#4d8978', '#376053'][f.level];
@@ -59,7 +59,7 @@ function rack(node: Node, f: Fixture, sku: Sku, count: number, width: number, he
     const cols = f.rotated ? (f.level === 3 ? 3 : 2) : (f.level === 1 ? 3 : 4);
     const rows = levelCapacity[f.level] / cols;
     const labelHeight = Math.min(21, Math.max(12, h * 0.26));
-    const cellH = (h - labelHeight - 6) / rows, cellW = (w - 10) / cols;
+    const cellH = (h - labelHeight - 6) / rows;
     box(3, 4, w, h, '#703b295b');
     box(0, 0, w, h, ink);
     box(2, 2, w - 4, h - 4, trim);
@@ -67,10 +67,12 @@ function rack(node: Node, f: Fixture, sku: Sku, count: number, width: number, he
     box(5, 5, w - 10, h - labelHeight - 6, ['#72402b','#885264','#426384','#635239'][format]);
     for (let r = 0; r < rows; r++) {
         const bottom = 5 + cellH * (r + 1);
+        const inset = changing && r * cellH < 20 ? 42 : 0;
+        const cellW = (w - 10 - inset) / cols;
         box(4, bottom - 4, w - 8, 4, ink);
         box(3, bottom - 4, w - 6, 2, edge);
         for (let c = 0; c < cols; c++) {
-            const mid = 5 + (c + 0.5) * cellW;
+            const mid = 5 + inset + (c + 0.5) * cellW;
             if (c) box(mid - cellW / 2, bottom - cellH, 1, cellH - 4, '#5f3425');
             if (r * cols + c >= count) continue;
             const scale = Math.min(0.75, (cellH - 5) / 27, (cellW - 1) / 25);
@@ -95,8 +97,8 @@ export class Furnishings {
     private drawn: string[] = [];
     private root: Node;
     private interior: Node;
-    private tap?: (index: number) => void;
-    constructor(root: Node, interior: Node, tap?: (index: number) => void) {
+    private tap?: (index: number, event: EventTouch) => void;
+    constructor(root: Node, interior: Node, tap?: (index: number, event: EventTouch) => void) {
         this.root = root;
         this.interior = interior;
         this.tap = tap;
@@ -105,11 +107,22 @@ export class Furnishings {
                 const node = root.getChildByName(name);
                 node.getComponent(ShopVisual).enabled = false;
                 const index = this.nodes.length;
-                node.on(Node.EventType.TOUCH_END, () => tap(index));
+                node.on(Node.EventType.TOUCH_END, (event: EventTouch) => tap(index, event));
                 this.nodes.push(node);
             }
             for (const name of ['CashDesk', 'CounterPlant']) interior.getChildByName(name).active = false;
         }
+    }
+
+    private changing = false;
+
+    setPreparing(active: boolean) {
+        this.changing = active;
+    }
+
+    hitsChange(index: number, event: EventTouch) {
+        const badge = this.nodes[index].getChildByName('Change');
+        return badge?.active && badge.getComponent(UITransform).hitTest(event.getLocation());
     }
 
     draw(layout: Layout, shop: ShopState, fill?: { sku: Sku; shown: number }, selected = -1) {
@@ -129,7 +142,7 @@ export class Furnishings {
                 node = part(this.root, f.kind + i, 0, 0, 1, 1);
                 this.nodes[i] = node;
                 if (this.tap) {
-                    node.on(Node.EventType.TOUCH_END, () => this.tap(i));
+                    node.on(Node.EventType.TOUCH_END, (event: EventTouch) => this.tap(i, event));
                     node.setSiblingIndex(this.nodes[4].getSiblingIndex() + 1);
                 }
             }
@@ -146,10 +159,22 @@ export class Furnishings {
                 const total = fill?.sku === sku ? fill.shown : shop.stock[sku].shelf;
                 const available = f.kind === 'cola' && sku === 'water' ? total - slots.water : total;
                 const count = stockAt(layout, i, available);
-                const key = [format, sku, count, f.level, f.rotated, width, height].join('/');
+                const key = [format, sku, count, f.level, f.rotated, width, height, this.changing].join('/');
                 if (this.drawn[i] === key) return;
                 this.drawn[i] = key;
-                rack(node, f, sku, count, width, height);
+                rack(node, f, sku, count, width, height, this.changing);
+                if (this.tap) {
+                    let badge = node.getChildByName('Change');
+                    if (!badge) {
+                        badge = part(node, 'Change', 0, 0, 46, 25);
+                        const draw = paint(badge);
+                        draw(0, 0, 46, 25, cream);
+                        draw(2, 2, 42, 21, green);
+                        caption(badge, 'Title', 23, 12, 40, 14, '换货', cream);
+                    }
+                    place(badge, 24, 13);
+                    badge.active = this.changing;
+                }
             } else if (f.kind === 'plant') {
                 sprite(node, this.interior.getChildByName('EntryFern'), width / 2, height / 2, width * 0.75, height);
             } else {

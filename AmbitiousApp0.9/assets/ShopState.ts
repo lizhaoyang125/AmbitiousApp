@@ -52,13 +52,116 @@ export function requestFor(day: number, index: number, introductions: Sku[], ran
 
 export type Cart = Partial<Record<Sku, number>>;
 export const caseSize = 5;
-export const wholesaleCost = (sku: Sku) => products[sku].cost * 8 / 10;
+export type Contract = 'wholesale' | 'trade';
+export const tradeMinimum = 100;
+export const wholesaleCost = (sku: Sku, channel: Contract = 'wholesale') =>
+    products[sku].cost * (channel === 'trade' ? 6 : 8) / 10;
 export const amount = (n: number) => Math.round(n * 10) / 10;
 export const weekday = (day: number) => '周' + '一二三四五六日'[(day - 1) % 7];
 
+// One current address per save. Purchased homes are retained after moving.
+export const homes = [
+    {name:'贫民窟',   area:10,  space:0,  garage:0, growth:70,  rent:2,  price:120},
+    {name:'老旧小区', area:24,  space:6,  garage:0, growth:100, rent:5,  price:350},
+    {name:'普通小区', area:45,  space:11, garage:0, growth:120, rent:10, price:800},
+    {name:'高档公寓', area:75,  space:16, garage:1, growth:150, rent:18, price:1600},
+    {name:'高档住宅', area:120, space:21, garage:2, growth:200, rent:32, price:3200},
+    {name:'豪宅别墅', area:220, space:28, garage:4, growth:250, rent:60, price:7200},
+] as const;
+export const furnishings = {
+    desk:   {name:'电脑桌套装',space:4,price:220,benefit:'打开门店管理与仓库调度',comfort:0},
+    tv:     {name:'电视机',space:2,price:100,benefit:'收看活动与需求预告',comfort:0},
+    phone:  {name:'电话',space:1,price:40,benefit:'联系供应商，办理供货协议',comfort:0},
+    fridge: {name:'冰箱',space:2,price:120,benefit:'每天节省 ¥3 生活费',comfort:0},
+    books:  {name:'书柜',space:3,price:80,benefit:'成长速度增加 10 个百分点',comfort:0},
+    bed:    {name:'床',space:6,price:110,benefit:'舒适度 +5，成长速度同步提升',comfort:5},
+    sofa:   {name:'沙发',space:5,price:90,benefit:'舒适度 +5，成长速度同步提升',comfort:5},
+    ac:     {name:'空调',space:2,price:140,benefit:'舒适度 +5，成长速度同步提升',comfort:5},
+} as const;
+export type HomeItem=keyof typeof furnishings;
+export const itemIds=Object.keys(furnishings) as HomeItem[];
+export type Placement={id:HomeItem; day:number; spot:number};
+export const floorSpots=[0,1,2,3,4,5,6,7];
+export const wallSpots=[8,9];
+export const homeSpots=(id:HomeItem)=>id==='ac'?wallSpots:floorSpots;
+export const dailyLiving=6, fridgeSaving=3;
+export function roomEffects(items:readonly Placement[]) {
+    let comfort=0, study=0, living=dailyLiving;
+    for(const p of items)if(p.spot>=0){
+        comfort+=furnishings[p.id].comfort;
+        if(p.id==='books')study=10;
+        if(p.id==='fridge')living-=fridgeSaving;
+    }
+    return {comfort,bonus:comfort+study,living};
+}
+type Residence = { index:number; bought:number[]; items?:Placement[] };
+export type MoveMode = 'rent'|'buy'|'return';
+
+export const warehouseTypes = [
+    { name:'小仓库', racks:6, capacity:300, parking:1, rent:12, price:600, upkeep:2 },
+    { name:'中仓库', racks:16, capacity:800, parking:3, rent:28, price:1400, upkeep:5 },
+    { name:'大仓库', racks:40, capacity:2000, parking:6, rent:60, price:3000, upkeep:10 },
+];
+export const personalModels = [
+    {name:'城市小车',price:450,color:'#42ac97',style:'薄荷绿 · 两厢'},
+    {name:'家用轿车',price:780,color:'#4b89c9',style:'湖水蓝 · 三厢'},
+    {name:'越野车',price:1280,color:'#e48b35',style:'琥珀橙 · 四驱'},
+    {name:'双门跑车',price:2400,color:'#d64342',style:'樱桃红 · 双门'},
+] as const;
+export const vehicleTypes = [
+    {name:'小型面包车',capacity:500,price:300},
+    {name:'中型货车',capacity:2000,price:900},
+    {name:'大型货车',capacity:6000,price:1800},
+];
+export type VehiclePlan = { model:number; start:number; route:number[] };
+export type Drop = { store:number; eta:number; units:number; counts:number[]; cargo?:Partial<Record<Sku,number[]>> };
+export type Dispatch = { day:number; trips:number; back:number; repeat:boolean; stops:Drop[]; reasons:string[] };
+export const driverWage = 12;
+// Entries without a purchase date are only kept to unload pre-upgrade cargo.
+export type Vehicle = VehiclePlan & { bought?:number; driver?:boolean; run?:Dispatch };
+type ParkedVehicle = { model:number; bought:number };
+export type Warehouse = { size:number; mode:'rent'|'buy'; since:number; stock:Record<Sku,number[]>;
+    vehicles?:(Vehicle|null)[]; targets?:number[][] };
+const validPlan = (p:VehiclePlan,branch:boolean) => Number.isInteger(p.model) && !!vehicleTypes[p.model]
+    && Number.isInteger(p.start) && p.start>=420 && p.start<=1140 && p.start%30===0
+    && Array.isArray(p.route) && p.route.length>0 && p.route.length<=2 && new Set(p.route).size===p.route.length
+    && p.route.every(i=>i===0 || (i===1 && branch));
+const validTargets = (targets:number[])=>Array.isArray(targets) && targets.length===skus.length
+    && targets.every(n=>Number.isInteger(n) && n>=0 && n<=100);
+export const courses = {
+    management:'企业管理', hr:'人力资源', purchasing:'采购谈判',
+    marketing:'市场营销', logistics:'物流管理', trade:'国际贸易',
+};
+export type Course=keyof typeof courses;
+export const courseIds=Object.keys(courses) as Course[];
+export const classMinutes=60, tuition=20;
+type Lesson={course:Course; day:number; start:number; xp:number; fee:number};
+function progress(course:Course,experience:number) {
+    const goals=course==='management'?[(chainUnlock-1)*100]:course==='hr'?[700,2100]:[300,900];
+    const level=1+goals.filter(n=>experience>=n).length;
+    return {experience,level,next:goals[level-1]??0};
+}
+function lessonXP(lessons:readonly Lesson[],course:Course,day=Infinity) {
+    return lessons.reduce((n,l)=>l.course===course && l.day<=day?n+l.xp:n,0);
+}
+export function marketingBonus(lessons:readonly Lesson[]=[]) {
+    return 4*(progress('marketing',lessonXP(lessons,'marketing')).level-1);
+}
+function enterpriseLevel(lessons:readonly Lesson[],day:number) {
+    return progress('management',100*(day-1)+lessonXP(lessons,'management',day));
+}
+const negotiatedCost=(sku:Sku,channel:Contract,tier:number)=>amount(wholesaleCost(sku,channel)-tier*.2);
+type StoragePool = { lessons?:Lesson[]; warehouse?:Warehouse; reserved:number; team:Set<ShopState> };
+
+// City storage is measured by product volume. Store backrooms still count pieces.
+const volumes = [[1,2,1,2], [3,3,3,1], [1,1,2,2], [2,1,5,2]];
+export function volume(sku:Sku) { return volumes[format][skus.indexOf(sku)]; }
+
 export interface Purchase {
+    readonly toWarehouse?: boolean;
     readonly byManager?: boolean;
     readonly wholesale?: boolean;
+    readonly channel?: Contract;
     readonly lines: ReadonlyArray<{ sku: Sku; count: number; cost: number }>;
     readonly units: number;
     readonly total: number;
@@ -76,7 +179,7 @@ interface Sale {
 export const initialCash = 1000;
 export const dailyRent = 80;
 export type Tenure = 'rent' | 'build' | 'buy';
-export type Site = Readonly<{ size: number; mode: Tenure }>;
+export type Site = Readonly<{ size: number; mode: Tenure; dailyRate?: number; attraction?: number }>;
 export const tenureNames = { rent: '租用', build: '新建', buy: '购买' };
 const basicSite: Site = { size: 0, mode: 'rent' };
 const rates = [
@@ -89,10 +192,14 @@ const rates = [
 export function siteTerms(site: Site) {
     if (!site || !Number.isInteger(site.size) || !rates[site.size]
         || typeof site.mode !== 'string' || !Object.prototype.hasOwnProperty.call(tenureNames, site.mode)) throw Error('无效的店铺类型');
+    if (site.dailyRate !== undefined && (site.mode !== 'rent' || !Number.isSafeInteger(site.dailyRate) || site.dailyRate < 1))
+        throw Error('无效的铺位日租');
+    if (site.attraction !== undefined && (!Number.isInteger(site.attraction) || site.attraction < -50 || site.attraction > 50))
+        throw Error('无效的铺位客流');
     const rate = rates[site.size];
     return {
         upfront: site.mode === 'rent' ? 0 : rate[site.mode],
-        rent: site.mode === 'buy' ? 0 : site.mode === 'build' ? rate.rent / 2 : rate.rent,
+        rent: site.mode === 'buy' ? 0 : site.mode === 'build' ? rate.rent / 2 : site.dailyRate ?? rate.rent,
     };
 }
 export const expansionCost = 120;
@@ -135,7 +242,30 @@ function capacityFor(sku: Sku, doubleWater: boolean, slots: number | Capacities)
     return doubleWater && sku === 'water' ? base + (typeof slots === 'number' ? slots : slots.cola) : base;
 }
 
+export type Destination='first'|'branch'|'warehouse'|'talent'|'wholesale'|'trade'|'community'|'dealer'|'school'|number;
+export const taxiFare=10, rideMinutes=30;
+type Trip={to:Destination; depart:number; car?:number};
+type Travel={origin:Destination; trips:Trip[]};
+const validPlace=(p:Destination)=>typeof p==='number'?Number.isInteger(p) && !!homes[p]:
+    ['first','branch','warehouse','talent','wholesale','trade','community','dealer','school'].indexOf(p)>=0;
+
 export interface DayReport {
+    tuition?:number;
+    fares?:number;
+    carPayment?:number;
+    returnedAt?:number;
+    homeIndex?: number;
+    homePayment?: number;
+    homeRent?: number;
+    furnishingCost?: number;
+    livingCost?: number;
+    homeBonus?: number;
+    television?: boolean;
+    warehouseFee?: number;
+    vehicleFee?: number; // Historical receipts only.
+    driverWages?: number;
+    vehiclePayment?: number;
+    transport?: string;
     managed?: boolean;
     branchPayment?: number;
     slotCapacity?: number;
@@ -196,6 +326,12 @@ interface Basket {
 }
 
 export interface ShopSnapshot {
+    lessons?:Lesson[];
+    travel?:Travel;
+    residence?: Residence;
+    parked?: ParkedVehicle[];
+    personal?: ParkedVehicle[];
+    warehouse?: Warehouse;
     site?: Site;
     branchSite?: Site;
     legacyRent?: boolean;
@@ -232,7 +368,8 @@ export class ShopState {
     private furniture?: Layout;
     private renovation = 0;
     get layout() { return this.furniture; }
-    get attraction() { return (this.layout?.flooring ?? 0) * 10; }
+    get customLayout() { return !!this.layout && !this.layout.standard; }
+    get attraction() { return this.marketing + (this.site.attraction ?? 0) + (this.layout?.flooring ?? 0) * 10; }
     readonly stock = {} as Record<Sku, { shelf: number; backroom: number }>;
     readonly misses = {} as Record<Sku, number>;
     readonly demand = {} as Record<Sku, number>;
@@ -240,6 +377,11 @@ export class ShopState {
     private readonly sales: Sale[] = [];
     private readonly orders: Purchase[] = [];
     private scheduled: Purchase | null = null;
+    private travel?:Travel;
+    private residence?:Residence;
+    private parked: ParkedVehicle[] = [];
+    private personal: ParkedVehicle[] = [];
+    private pool: StoragePool = { reserved:0, team:new Set([this]) };
     // Only mixed-price SKUs need a FIFO ledger. Shelf transfers leave total stock unchanged.
     private readonly costs: Partial<Record<Sku, number[]>> = {};
     private openingCash: number;
@@ -259,7 +401,7 @@ export class ShopState {
     readonly firstDay: number;
     constructor(openingCash = initialCash, firstDay = 1, site: Site = basicSite) {
         siteTerms(site);
-        this.site = Object.freeze({ size: site.size, mode: site.mode });
+        this.site = Object.freeze({ ...site });
         this.dayNumber = this.firstDay = firstDay;
         this.openingCash = openingCash;
         for (const sku of skus) {
@@ -273,7 +415,344 @@ export class ShopState {
     get revenue() { return this.sales.reduce((sum, sale) => sum + sale.price, 0); }
     get cost() { return amount(this.sales.reduce((sum, sale) => sum + sale.cost, 0)); }
     get gross() { return amount(this.revenue - this.cost); }
-    get delivery() { return this.scheduled; }
+    get delivery() {
+        return this.scheduled?.toWarehouse ? {...this.scheduled,spaceAfter:this.warehouseFree} : this.scheduled;
+    }
+    // A save has one player. Its first shop owns the day's route and pays fares.
+    startRoute(origin:Destination) {
+        if(!this.travel && !this.branch && !this.closed && validPlace(origin))this.travel={origin,trips:[]};
+    }
+    get trips():readonly Readonly<Trip>[] { return this.travel?.trips ?? []; }
+    get location() { return this.trips[this.trips.length-1]?.to ?? this.travel?.origin; }
+    get arrival() {
+        const last=this.trips[this.trips.length-1];
+        const at=last?last.depart+rideMinutes:typeof this.location==='number'?360:480;
+        return this.location==='school' && this.todayLesson?.start===at ? at+classMinutes : at;
+    }
+    get lessons():readonly Lesson[]{return this.pool.lessons??[];}
+    get todayLesson(){
+        const last=this.lessons[this.lessons.length-1];
+        return last?.day===this.day?last:undefined;
+    }
+    get marketing(){return marketingBonus(this.lessons);}
+    get tradeMinimum(){return tradeMinimum-20*(this.skill('trade').level-1);}
+    get stopMinutes(){return 5-2*(this.skill('logistics').level-1);}
+    contractCost(sku:Sku,channel:Contract){return negotiatedCost(sku,channel,this.skill('purchasing').level-1);}
+    skill(course:Course){
+        if(course==='management')return enterpriseLevel(this.lessons,this.day);
+        return progress(course,course==='hr'?this.workforce.experience:lessonXP(this.lessons,course));
+    }
+    get tuition(){return this.branch?0:this.todayLesson?.fee??0;}
+    get classXP(){return this.growth*2;}
+    classIssue(course:Course){
+        if(this.branch || this.location!=='school' || courseIds.indexOf(course)<0)return '请到培训学校上课';
+        if(Array.from(this.pool.team).some(s=>s.closed || s.admitted))return '请在开门前上课';
+        if(this.todayLesson)return '今天已学过'+courses[this.todayLesson.course]+'，明早再来';
+        if(!this.skill(course).next)return '这门课已满级';
+        const gap=this.fixedFees+tuition+(this.driving?0:taxiFare)-this.cash;
+        if(gap>0)return '预留今日费用与回店车费后还差 ¥'+gap;
+        if(this.arrival+classMinutes+rideMinutes>=1200)return '时间不足，请预留回店开门的时间';
+        return '';
+    }
+    study(course:Course){
+        if(this.classIssue(course))return false;
+        this.pool.lessons=[...this.lessons,{course,day:this.day,start:this.arrival,xp:this.classXP,fee:tuition}];
+        return true;
+    }
+    // The garage takes the first N vehicles in priority order. Overflow stays in storage.
+    get personalCars():readonly Readonly<ParkedVehicle>[] { return this.personal; }
+    get dailyCar(){return this.home.garage?this.personal[0]?.model:undefined;}
+    get driving(){return this.dailyCar!==undefined;}
+    get carPayment(){return this.personal.reduce((n,c)=>n+(c.bought===this.day?personalModels[c.model].price:0),0);}
+    get taxiTrips(){return this.trips.filter(t=>t.car===undefined).length;}
+    get fares(){return this.taxiTrips*taxiFare;}
+    get emptyBay(){
+        if(!this.warehouse || this.admitted || this.closed)return -1;
+        for(let i=0;i<this.warehouseType.parking;i++)if(!this.vehicles[i] && this.canEditBay(i))return i;
+        return -1;
+    }
+    purchaseIssue(kind:'personal'|'truck',model:number) {
+        if(this.branch || this.closed || this.location!=='dealer')return '请到汽车销售中心办理';
+        const item=kind==='personal'?personalModels[model]:kind==='truck'?vehicleTypes[model]:undefined;
+        if(!Number.isInteger(model) || !item)return '无效车型';
+        if(kind==='personal' && this.personal.some(v=>v.model===model))return '这款私家车已拥有';
+        const gap=item.price+this.fixedFees-this.cash;
+        return gap>0?'预留今日费用后还差 ¥'+gap:'';
+    }
+    buyVehicle(kind:'personal'|'truck',model:number) {
+        if(this.purchaseIssue(kind,model))return false;
+        const car={model,bought:this.day};
+        if(kind==='personal')this.personal=[...this.personal,car];
+        else{
+            const bay=this.emptyBay;
+            this.parked.push(car);
+            if(bay>=0)this.assignVehicle(bay,model);
+        }
+        return true;
+    }
+    selectDailyCar(model:number) {
+        const car=this.personal.find(c=>c.model===model);
+        if(!car || this.branch || !this.home.garage || this.location!==this.homeIndex || this.dailyCar===model)return false;
+        this.personal=[car,...this.personal.filter(c=>c!==car)];
+        return true;
+    }
+    private addTrip(to:Destination,depart:number){
+        this.travel={origin:this.travel.origin,trips:[...this.trips,{to,depart,car:this.dailyCar}]};
+    }
+    taxiQuote(to:Destination,depart:number) {
+        const local=to===this.location, shop=to==='first' || to==='branch';
+        const fare=local || this.driving?0:taxiFare, arrive=depart+(local?0:rideMinutes);
+        const cashAfter=this.cash-fare;
+        let issue='';
+        if(this.branch || !this.travel || this.closed || !validPlace(to) || (to==='branch' && !this.branchDay)
+            || !Number.isFinite(depart) || depart<this.arrival)issue='当前无法出发';
+        else if(!local && (this.admitted?arrive>1200:arrive>=(shop?1200:1170)))
+            issue=this.admitted?'到达时已打烊，请等待自动返家':'请预留回店开门的时间';
+        else if(fare && cashAfter<0 && (!shop || this.location==='first' || this.location==='branch') && to!==this.homeIndex)issue='首店现金不足，无法打车';
+        return {local,depart,arrive,fare,cashAfter,issue};
+    }
+    ride(to:Destination,depart:number){
+        const q=this.taxiQuote(to,depart);
+        if(q.issue)return false;
+        if(!q.local)this.addTrip(to,depart);
+        return true;
+    }
+    private returnHome(){
+        if(this.travel && this.location!==this.homeIndex)
+            this.addTrip(this.homeIndex,1200);
+    }
+    get homeIndex() { return this.residence?.index ?? 0; }
+    get home() { return homes[this.homeIndex]; }
+    ownsHome(index:number) { return !!this.residence?.bought[index]; }
+    get homeRent() {
+        return !this.residence || this.ownsHome(this.homeIndex) ? 0 : this.home.rent;
+    }
+    get homePayment() {
+        return this.residence?.bought.reduce((n,day,i)=>n+(day===this.day?homes[i].price:0),0) ?? 0;
+    }
+    get homeItems():readonly Readonly<Placement>[] { return this.residence?.items ?? []; }
+    hasPlaced(id:HomeItem) { return this.homeItems.some(p=>p.id===id && p.spot>=0); }
+    get usedArea() { return this.homeItems.reduce((n,p)=>n+(p.spot<0?0:furnishings[p.id].space),0); }
+    get comfort() { return roomEffects(this.homeItems).comfort; }
+    get homeBonus() { return roomEffects(this.homeItems).bonus; }
+    get growth() { return this.home.growth+this.homeBonus; }
+    get television() { return Array.from(this.pool.team)[0].hasPlaced('tv'); }
+    marketNews(day:number) {
+        if(!this.television || day<this.day || day>this.day+1)return '';
+        if(sportsDay(day))return '校运会 · 矿泉水需求上升';
+        return day%7===0 || day%7===6?'周末客流增加，提前补货':'';
+    }
+    get furnishingCost() {
+        return this.homeItems.reduce((n,p)=>n+(p.day===this.day?furnishings[p.id].price:0),0);
+    }
+    get livingCostForHome() { return this.residence ? roomEffects(this.homeItems).living : 0; }
+    get livingCost() {
+        // Closed legacy receipts predate household expenses.
+        if(this.closed)return this.report(this.day).livingCost??0;
+        return this.livingCostForHome;
+    }
+    get canDecorate() {
+        return !this.branch && this.home.space>0 && !Array.from(this.pool.team).some(s=>s.closed || s.admitted);
+    }
+    placementIssue(id:HomeItem,spot?:number) {
+        if(!this.home.space)return '贫民窟不能添置或摆放家具';
+        if(!this.canDecorate)return '请在开门前布置';
+        if(itemIds.indexOf(id)<0)return '无效的家具';
+        const piece=this.homeItems.find(p=>p.id===id), item=furnishings[id];
+        if(spot===-1)return piece && piece.spot>=0?'':'这件家具尚未摆放';
+        if(spot!==undefined && homeSpots(id).indexOf(spot)<0)return '请选择合适的摆放位置';
+        if(piece && piece.spot===spot)return '已在这个位置';
+        if(!piece || piece.spot<0) {
+            const gap=this.usedArea+item.space-this.home.space;
+            if(gap>0)return '面积还差 '+gap+' ㎡，请先收起其他家具';
+            if(spot!==undefined && this.homeItems.some(p=>p.spot===spot))return '该位置已有家具';
+        }
+        const due=piece?0:item.price;
+        const extra=due+this.fixedFees-this.cash-(!piece && id==='fridge'?fridgeSaving:0);
+        if(due && extra>0)return '预留今日费用后还差 ¥'+extra;
+        return '';
+    }
+    arrange(id:HomeItem,spot:number) {
+        if(!Number.isInteger(spot) || this.placementIssue(id,spot))return false;
+        const items=this.homeItems.map(p=>({...p}));
+        const piece=items.find(p=>p.id===id);
+        if(piece) {
+            const other=spot<0?undefined:items.find(p=>p.spot===spot);
+            if(other)other.spot=piece.spot;
+            piece.spot=spot;
+        } else items.push({id,day:this.day,spot});
+        this.residence={...this.residence,items};
+        return true;
+    }
+    // Keep placed items in purchase order. Stored pieces stay stored until selected.
+    moveLayout(index:number):Placement[] {
+        let space:number=homes[index].space;
+        return this.homeItems.map(p=>{
+            if(p.spot<0 || furnishings[p.id].space>space)return {...p,spot:-1};
+            space-=furnishings[p.id].space;
+            return {...p};
+        });
+    }
+    homeIssue(index:number,mode:MoveMode) {
+        if(this.branch || Array.from(this.pool.team).some(s=>s.admitted || s.closed)) return '请在开门前办理';
+        if(!Number.isInteger(index) || !homes[index] || !['buy','rent','return'].some(m=>mode===m)) return '无效的住房选择';
+        if(this.ownsHome(index)!==(mode==='return'))return this.ownsHome(index)?'已拥有这套住宅':'尚未购买这套住宅';
+        if(index===this.homeIndex && mode!=='buy')return '当前正在这里居住';
+        if(mode==='return') return '';
+        const cost=mode==='buy'?homes[index].price:homes[index].rent;
+        const gap=cost+this.rent+roomEffects(this.moveLayout(index)).living-this.cash;
+        return gap>0?'预留今日费用后还差 ¥'+gap:'';
+    }
+    moveHome(index:number,mode:MoveMode) {
+        if(this.homeIssue(index,mode))return false;
+        const bought=this.residence?.bought.slice() ?? homes.map(()=>0);
+        if(mode==='buy')bought[index]=this.day;
+        this.residence={index,bought,items:this.moveLayout(index)};
+        return true;
+    }
+    get warehouse() { return this.pool.warehouse; }
+    get warehouseType() { return this.warehouse && warehouseTypes[this.warehouse.size]; }
+    get warehouseReserved() { return this.pool.reserved; }
+    get warehouseUsed() {
+        return this.warehouse ? skus.reduce((n,k)=>n+this.warehouse.stock[k].length*volume(k),0) : 0;
+    }
+    get warehouseFree() { return (this.warehouseType?.capacity ?? 0)-this.warehouseUsed-this.warehouseReserved; }
+    get warehouseFee() {
+        if (this.branch || !this.warehouse) return 0;
+        return this.warehouse.mode==='rent' ? this.warehouseType.rent : this.warehouseType.upkeep;
+    }
+    get vehicles(): readonly (Vehicle|null)[] { return this.warehouse?.vehicles ?? []; }
+    get driverWages() { return this.branch ? 0 : this.vehicles.filter(v=>v?.driver).length*driverWage; }
+    get vehiclePayment() {
+        if(this.branch) return 0;
+        const paid=(v:Vehicle|ParkedVehicle)=>v?.bought===this.day ? vehicleTypes[v.model].price : 0;
+        return this.vehicles.reduce((n,v)=>n+paid(v),0)+this.parked.reduce((n,v)=>n+paid(v),0);
+    }
+    parkedCount(model:number) { return this.parked.filter(v=>v.model===model).length; }
+    get targets() { return this.warehouse?.targets?.[this.branch?1:0] ?? [24,24,24,24]; }
+    get inbound() {
+        const drops:Drop[]=[];
+        for (const v of this.vehicles) if(v?.run?.day===this.day) {
+            for(const stop of v.run.stops) if(stop.cargo && stop.store===(this.branch?1:0)) drops.push(stop);
+        }
+        return drops;
+    }
+    get incoming() { return this.inbound.reduce((n,stop)=>n+stop.units,0); }
+    get freeBackroom() { return this.capacity-this.occupied-this.incoming; }
+    get inTransitValue() {
+        return amount(this.inbound.reduce((n,d)=>n+skus.reduce((v,k)=>
+            v+(d.cargo[k]??[]).reduce((sum,c)=>sum+c,0),0),0));
+    }
+    private canEditBay(bay:number) {
+        return !!this.warehouse && !this.branch && !this.closed && !this.admitted && Number.isInteger(bay)
+            && bay>=0 && bay<this.warehouseType.parking && !this.vehicles.some(v=>v?.run?.day===this.day);
+    }
+
+    // Live games only transfer vehicles already purchased at the dealership.
+    // Legacy simulations without a city route retain direct acquisition.
+    assignVehicle(bay:number,model:number) {
+        if(!this.canEditBay(bay) || this.vehicles[bay] || !Number.isInteger(model) || !vehicleTypes[model]) return false;
+        const index=this.parked.findIndex(v=>v.model===model);
+        if(index<0 && (this.travel || this.cash<this.fixedFees+vehicleTypes[model].price)) return false;
+        const owned=index<0 ? {model,bought:this.day} : this.parked.splice(index,1)[0];
+        if(!this.warehouse.vehicles) this.warehouse.vehicles=Array(this.warehouseType.parking).fill(null);
+        this.warehouse.vehicles[bay]={...owned,start:420,route:[0],driver:false};
+        return true;
+    }
+    parkVehicle(bay:number) {
+        const car=this.vehicles[bay];
+        if(!this.canEditBay(bay) || !car?.bought || car.driver) return false;
+        this.parked.push({model:car.model,bought:car.bought});
+        this.warehouse.vehicles[bay]=null;
+        return true;
+    }
+    configureVehicle(bay:number,plan:VehiclePlan,driver:boolean) {
+        const car=this.vehicles[bay];
+        if(!this.canEditBay(bay) || !car?.bought || !plan || car.model!==plan.model
+            || typeof driver!=='boolean' || !validPlan(plan,!!this.branchDay)
+            || (driver && !car.driver && this.hiringIssue('driver',bay))) return false;
+        this.warehouse.vehicles[bay]={model:car.model,bought:car.bought,driver,start:plan.start,route:plan.route.slice()};
+        return true;
+    }
+    setTargets(targets:number[]) {
+        if(!this.warehouse || this.closed || this.admitted || this.vehicles.some(v=>v?.run?.day===this.day) || !validTargets(targets)) return false;
+        if(!this.warehouse.targets) this.warehouse.targets=[[24,24,24,24],[24,24,24,24]];
+        this.warehouse.targets[this.branch?1:0]=targets.slice();
+        return true;
+    }
+    // At dispatch the depot's FIFO batches move to the truck. An undelivered
+    // stop reserves the destination backroom even during manual purchases.
+    receiveDrop(stop:Drop) {
+        if (!stop.cargo || !this.inbound.some(s=>s===stop) || this.closed) return false;
+        const replay=this.replay;
+        if(replay && !replay.shortage) {
+            const used=replay.water.backroom+replay.cola.backroom+this.stock.bread.backroom+this.stock.chips.backroom;
+            replay.shortage=Math.max(0,used+stop.units-this.capacity);
+            for(const k of ['water','cola'] as const) replay[k].backroom+=stop.cargo[k]?.length ?? 0;
+        }
+        for(const k of skus) {
+            const batch=stop.cargo[k];
+            if (!batch?.length) continue;
+            const stock=this.stock[k];
+            if (!this.costs[k]) this.costs[k]=Array(stock.shelf+stock.backroom).fill(products[k].cost);
+            this.costs[k].push(...batch);
+            stock.backroom+=batch.length;
+        }
+        delete stop.cargo;
+        this.clerkRound();
+        return true;
+    }
+    private transportSummary() {
+        if (this.branch || !this.vehicles.some(Boolean)) return '';
+        const runs=this.vehicles.map(v=>v?.run).filter(r=>r?.day===this.day);
+        const units=runs.reduce((n,r)=>n+r.stops.reduce((s,d)=>s+d.units,0),0);
+        const notes=Array.from(new Set(runs.reduce((a,r)=>a.concat(r.reasons),[] as string[]))).filter(n=>!units || n.indexOf('库存足')<0);
+        if(this.vehicles.some(v=>v?.bought && !v.driver)) notes.push('有车未聘司机');
+        return '车队送达 '+units+' 件'+(notes.length?' · '+notes.slice(0,2).join('、')+(notes.length>2?'等':''):'');
+    }
+    get warehousePayment() {
+        return !this.branch && this.warehouse?.mode==='buy' && this.warehouse.since===this.day ? this.warehouseType.price : 0;
+    }
+    warehouseValue(k:Sku) {
+        return this.warehouse ? amount(this.warehouse.stock[k].reduce((sum,cost)=>sum+cost,0)) : 0;
+    }
+    acquireWarehouse(size:number, mode:Warehouse['mode']) {
+        const type=warehouseTypes[size];
+        if (this.branch || this.closed || this.admitted || this.warehouse || !Number.isInteger(size) || !type
+            || (mode!=='rent' && mode!=='buy')) return false;
+        if (this.cash < this.fixedFees+(mode==='rent' ? type.rent : type.price+type.upkeep)) return false;
+        this.pool.warehouse={size,mode,since:this.day,stock:{cola:[],chips:[],water:[],bread:[]}};
+        return true;
+    }
+    releaseWarehouse() {
+        if (this.branch || this.closed || this.admitted || this.warehouse?.mode!=='rent'
+            || this.warehouseUsed || this.warehouseReserved || this.vehicles.some(Boolean)) return false;
+        this.pool.warehouse=undefined;
+        return true;
+    }
+
+    transferLimit(sku:Sku, toWarehouse:boolean) {
+        if (!this.warehouse || this.closed || this.admitted || skus.indexOf(sku)<0) return 0;
+        return toWarehouse ? Math.min(this.stock[sku].backroom,Math.floor(this.warehouseFree/volume(sku)))
+            : Math.min(this.warehouse.stock[sku].length,this.freeBackroom);
+    }
+
+    transfer(sku:Sku, units:number, toWarehouse:boolean) {
+        if (!Number.isSafeInteger(units) || units<1 || units>this.transferLimit(sku,toWarehouse)) return false;
+        const stock=this.stock[sku];
+        const depot=this.warehouse.stock[sku];
+        // Shelf units occupy the front of the store's FIFO cost queue.
+        if (toWarehouse) {
+            const moved=this.costs[sku]?.splice(stock.shelf,units) ?? Array(units).fill(products[sku].cost);
+            depot.push(...moved);
+            stock.backroom-=units;
+        } else {
+            if (!this.costs[sku]) this.costs[sku]=Array(stock.shelf+stock.backroom).fill(products[sku].cost);
+            this.costs[sku].push(...depot.splice(0,units));
+            stock.backroom+=units;
+        }
+        return true;
+    }
     nextCost(sku: Sku) { return this.costs[sku]?.[0] ?? products[sku].cost; }
     stockValue(sku: Sku) {
         const stock = this.stock[sku];
@@ -288,15 +767,19 @@ export class ShopState {
     get closed() { return !!this.report(this.day); }
     get expanded() { return this.expansionDay > 0; }
     get slotCapacity() { return this.expanded ? expandedCapacity : products.cola.capacity; }
-    get rent() { return this.legacyRent ? dailyRent : siteTerms(this.site).rent; }
+    get siteRent() { return this.legacyRent ? dailyRent : siteTerms(this.site).rent; }
+    get rent() { return this.siteRent + this.warehouseFee + (this.report(this.day)?.vehicleFee ?? 0); }
+    get fixedFees() { return this.rent+this.homeRent+this.livingCost; }
     get sitePayment() { return this.day === 1 ? siteTerms(this.site).upfront : 0; }
-    get investment() { return this.sitePayment + this.renovation + (this.expansionDay === this.day ? expansionCost : 0); }
+    get investment() { return this.vehiclePayment + this.warehousePayment + this.sitePayment + this.renovation + (this.expansionDay === this.day ? expansionCost : 0); }
     get managed() { return this.manager; }
     get branch() { return this.firstDay > 1; }
     get branchPayment() { return this.branchDay === this.day ? this.funding : 0; }
     private get funding() { return branchFunding + siteTerms(this.branchSite ?? basicSite).upfront; }
     get wages() { return this.manager ? managerWage : this.staffed ? dailyWage : 0; }
-    get cash() { return this.openingCash + this.revenue - this.spending - this.investment - this.branchPayment - this.wages - (this.closed ? this.rent : 0); }
+    get payroll() { return this.wages + this.driverWages; }
+    get cash() { return this.openingCash + this.revenue - this.spending - this.investment - this.branchPayment - this.payroll
+        - this.homePayment - this.furnishingCost - this.carPayment - this.tuition - this.fares - (this.closed ? this.fixedFees : 0); }
     get occupied() { return skus.reduce((sum, sku) => sum + this.stock[sku].backroom, 0); }
     get missed() { return skus.reduce((n, sku) => n + this.misses[sku], 0); }
     get missedGross() {
@@ -305,20 +788,56 @@ export class ShopState {
     get admitted() { return this.sales.length + this.missed + this.visitors.size; }
     get nextId() { return this.admitted + 1; }
 
+    // Shared by the shops in one save. A staffed day counts only once,
+    // regardless of headcount, store switches or how often a receipt is opened.
+    get workforce() {
+        const team=Array.from(this.pool.team);
+        const [first,branch]=team;
+        const count=team.filter(s=>s.wages>0).length + first.vehicles.filter(v=>v?.driver).length;
+        const staffed=first.history.filter(r=>r.wages || r.driverWages || branch?.report(r.day)?.wages);
+        // Historical days before housing retain their original 100% experience.
+        const experience=lessonXP(first.lessons,'hr')+staffed.reduce((n,r)=>n+(r.homeIndex===undefined?100:homes[r.homeIndex].growth+(r.homeBonus??0)),0);
+        const {level,next}=progress('hr',experience);
+        const limit=[3,5,8][level-1];
+        return {count,days:staffed.length,experience,level,limit,next,remaining:Math.max(0,limit-count)};
+    }
+    hiringIssue(role:'clerk'|'manager'|'driver',bay?:number) {
+        if(this.closed || this.admitted || Array.from(this.pool.team).some(s=>s.closed || s.admitted)) return '请在开门前招聘';
+        if(role==='manager') {
+            if(this.branch) return '仅首店可聘店长';
+            if(this.manager) return '店长已在岗';
+            if(this.skill('management').level<2) return '管理 2 级可聘，最迟第 '+chainUnlock+' 天';
+        } else if(role==='clerk') {
+            if(this.wages) return this.managed?'店长已兼管理货':'理货员已在岗';
+            if(this.day<3) return '第 3 天可聘理货员';
+            if(this.expanded) return '整店扩容后不能聘理货员';
+        } else {
+            if(this.branch || !this.vehicles[bay]?.bought) return '请先购车并调入仓库';
+            if(this.vehicles[bay].driver) return '司机已在岗';
+        }
+        const replace=role==='manager' && this.staffed;
+        if(!replace && !this.workforce.remaining) return '员工名额已满';
+        const cost=role==='manager'?managerWage-this.wages:role==='driver'?driverWage+this.fixedFees:dailyWage;
+        if(this.cash<cost) return (role==='driver'?'预留场地费后':'')+'还差 ¥'+(cost-this.cash);
+        return '';
+    }
+
     get canManage() {
-        return !this.branch && !this.branchDay && this.day >= chainUnlock && !this.closed && !this.admitted;
+        return !this.branch && !this.branchDay && this.skill('management').level>=2 && !this.closed && !this.admitted;
     }
 
     setManager(enabled: boolean) {
-        if (!this.canManage || enabled === this.manager || (enabled && this.cash + this.wages < managerWage)) return false;
+        if (!this.canManage || enabled === this.manager || (enabled && this.hiringIssue('manager'))) return false;
         this.staffed = false;
         this.manager = enabled;
         return true;
     }
 
     openBranch(site: Site = basicSite) {
-        if (!this.canManage || !this.manager || this.cash < branchFunding + siteTerms(site).upfront + this.rent) return null;
+        if (!this.canManage || !this.manager || this.cash < branchFunding + siteTerms(site).upfront + this.fixedFees) return null;
         const branch = new ShopState(branchCash, this.day, site);
+        branch.pool = this.pool;
+        this.pool.team.add(branch);
         this.branchSite = branch.site;
         this.branchDay = this.day;
         return branch;
@@ -326,8 +845,13 @@ export class ShopState {
 
     invest(option: Investment) {
         if (this.closed || this.day < 3 || this.admitted || this.expanded || this.wages) return false;
-        if (option === 'shelves' && !this.layout && this.cash >= expansionCost) this.expansionDay = this.day;
-        else if (option === 'clerk' && this.cash >= dailyWage) this.staffed = true;
+        if (option === 'shelves' && !this.customLayout && this.cash >= expansionCost) {
+            this.expansionDay = this.day;
+            if (this.layout) for (const f of this.layout.fixtures) {
+                if (f.kind !== 'counter' && f.kind !== 'plant') f.level = 2;
+            }
+        }
+        else if (option === 'clerk' && !this.hiringIssue('clerk')) this.staffed = true;
         else return false;
         return true;
     }
@@ -364,7 +888,7 @@ export class ShopState {
         if (!Number.isInteger(level) || level > 2 || level < (this.layout?.flooring ?? 0)) return false;
         if (layout.size !== this.site.size || this.closed || this.admitted || !Number.isSafeInteger(cost) || cost < 0
             || (cost > 0 && cost > this.cash) || this.layoutShortage(layout)) return false;
-        this.furniture = { ...layout, fixtures: layout.fixtures.map(f => ({ ...f })) };
+        this.furniture = { ...layout, standard: undefined, fixtures: layout.fixtures.map(f => ({ ...f })) };
         this.renovation += cost;
         for (const sku of skus) {
             const stock = this.stock[sku];
@@ -372,6 +896,37 @@ export class ShopState {
             stock.shelf -= returned;
             stock.backroom += returned;
         }
+        return true;
+    }
+
+    rackChange(layout: Layout, index: number, to: Sku) {
+        if (this.layout && layout !== this.layout) return null;
+        const rack = layout.fixtures[index];
+        if (this.closed || this.admitted || !rack || rack.stored || rack.kind === 'counter'
+            || rack.kind === 'plant' || skus.indexOf(to) < 0) return null;
+        const from = this.shelfProduct(rack.kind);
+        if (from === to) return null;
+        const capacity = levelCapacity[rack.level];
+        // Identical products share stock. Other displays keep as much as they can hold.
+        const returning = Math.max(0, this.stock[from].shelf + capacity - this.shelfCapacity(from));
+        const loading = Math.min(capacity, this.stock[to].backroom);
+        const shortage = Math.max(0, this.occupied + returning - loading - this.capacity);
+        return { from, returning, loading, shortage };
+    }
+
+    changeRack(layout: Layout, index: number, to: Sku) {
+        const change = this.rackChange(layout, index, to);
+        if (!change || change.shortage) return false;
+        const { from, returning, loading } = change;
+        // Materialize the legacy double-water setting before changing one fixture.
+        this.furniture = { ...layout, standard: !this.customLayout, fixtures: layout.fixtures.map((f, i) => ({
+            ...f, kind: i === index ? to : f.kind === 'cola' ? this.shelfProduct('cola') : f.kind,
+        })) };
+        this.doubleWater = false;
+        this.stock[from].shelf -= returning;
+        this.stock[from].backroom += returning;
+        this.stock[to].shelf += loading;
+        this.stock[to].backroom -= loading;
         return true;
     }
 
@@ -453,7 +1008,11 @@ export class ShopState {
             firstDay: this.firstDay, managed: this.manager, branchDay: this.branchDay,
             site: this.site, branchSite: this.branchSite, legacyRent: this.legacyRent,
             layout: this.layout, renovation: this.renovation,
-            delivery: this.scheduled, costs: this.costs,
+            lessons:this.branch?undefined:this.pool.lessons,
+            residence:this.residence, travel:this.travel,personal:this.personal.length?this.personal:undefined,
+            parked: this.parked.length ? this.parked : undefined,
+            warehouse: this.branch ? undefined : this.warehouse,
+            delivery: this.delivery, costs: this.costs,
             stock: this.stock, misses: this.misses, visitor: single ? single.sku : null,
             pending: single ? single.pending : null,
             visitors: single || !this.visitors.size ? undefined : Array.from(this.visitors.values()),
@@ -464,10 +1023,14 @@ export class ShopState {
     }
 
     static restorePair(active: ShopSnapshot, background?: ShopSnapshot) {
-        const state = ShopState.restore(active);
-        const other = background && ShopState.restore(background);
-        const first = state.branch ? other : state;
-        const branch = state.branch ? state : other;
+        // Rebuild the shared depot and both reservations starting with its owner.
+        const swapped = (active.firstDay ?? 1) > 1;
+        if (swapped && !background) throw Error('缺少首店');
+        const first = ShopState.restore(swapped ? background : active);
+        const second = swapped ? active : background;
+        const branch = second && ShopState.restore(second,first.pool);
+        const state = swapped ? branch : first;
+        const other = swapped ? first : branch;
         if (first && branch && !first.branchSite && !branch.legacyRent) throw Error('缺少分店合同');
         if (first?.branchSite && (!branch || first.branchSite.size !== branch.site.size
             || first.branchSite.mode !== branch.site.mode)) throw Error('分店合同不匹配');
@@ -477,10 +1040,13 @@ export class ShopState {
         return { state, other };
     }
 
-    static restore(data: ShopSnapshot): ShopState {
+    static restore(data: ShopSnapshot, shared?: StoragePool): ShopState {
         const count = (n: number) => Number.isSafeInteger(n) && n >= 0;
         const decimal = (n: number) => Number.isSafeInteger(n * 10);
-        const validCost = (sku: Sku, n: number) => n === products[sku].cost || n === wholesaleCost(sku);
+        // Goods already received keep the price agreed before later courses.
+        const bulkCost=(sku:Sku,n:number,channel:Contract='wholesale')=>
+            [0,1,2].some(tier=>tier<shop.skill('purchasing').level && n===negotiatedCost(sku,channel,tier));
+        const validCost=(sku:Sku,n:number)=>n===products[sku].cost || bulkCost(sku,n) || bulkCost(sku,n,'trade');
         const validSale = (sale: Sale) => count(sale.id) && sale.id > 0 && skus.indexOf(sale.sku) >= 0
             && validCost(sale.sku, sale.cost) && count(sale.price);
         const site = data.site === undefined ? { size: data.layout?.size ?? 0, mode: 'rent' as const } : data.site;
@@ -492,18 +1058,130 @@ export class ShopState {
             if (!data.branchDay) throw Error('无效的分店合同');
             shop.branchSite = Object.freeze({ ...data.branchSite });
         }
+        if (shared) { shop.pool=shared;shared.team.add(shop); }
+        if(data.lessons!==undefined){
+            if(shared || shop.branch || !Array.isArray(data.lessons) || data.lessons.length>data.day ||
+                data.lessons.some((l,i)=>!l || courseIds.indexOf(l.course)<0 || !count(l.day) ||
+                    l.day<=(data.lessons[i-1]?.day??0) || l.day>data.day || !count(l.xp) || l.xp<140 || l.xp>550 || l.xp%10!==0 || l.fee!==tuition ||
+                    !count(l.start) || l.start<390 || l.start+classMinutes+rideMinutes>=1200))
+                throw Error('培训记录无效');
+            shop.pool.lessons=data.lessons.map(l=>({...l}));
+        }
+        const unlocked=(day:number)=>enterpriseLevel(shop.lessons,day).level>=2;
         shop.manager = data.managed ?? false;
         shop.branchDay = data.branchDay ?? 0;
         if (!count(shop.firstDay) || shop.firstDay < 1 || shop.firstDay > data.day
-            || (shop.branch && shop.firstDay < chainUnlock) || typeof shop.manager !== 'boolean'
-            || (shop.manager && (shop.branch || data.day < chainUnlock || data.staffed))
-            || !count(shop.branchDay) || (shop.branchDay && (!shop.manager || shop.branchDay < chainUnlock
+            || (shop.branch && !unlocked(shop.firstDay)) || typeof shop.manager !== 'boolean'
+            || (shop.manager && (shop.branch || !unlocked(data.day) || data.staffed))
+            || !count(shop.branchDay) || (shop.branchDay && (!shop.manager || !unlocked(shop.branchDay)
                 || shop.branchDay > data.day))) throw Error('无效的门店记录');
         if (!Number.isSafeInteger(data.openingCash) || !count(data.day) || data.day < 1
             || !Array.isArray(data.sales) || !Array.isArray(data.orders) || !Array.isArray(data.reports)
             || (data.reports.length !== data.day - shop.firstDay && data.reports.length !== data.day - shop.firstDay + 1)
             || (data.visitor !== null && skus.indexOf(data.visitor) < 0)) throw Error('无效的营业记录');
         shop.dayNumber = data.day;
+        const validPurchase=(day:number)=>count(day) && day>=1 && day<=data.day;
+        if(data.personal!==undefined){
+            const cars=data.personal;
+            if(shared || shop.branch || !Array.isArray(cars) || cars.length>personalModels.length ||
+                cars.some(c=>!c || !count(c.model) || !personalModels[c.model] || !validPurchase(c.bought)) ||
+                new Set(cars.map(c=>c.model)).size!==cars.length)throw Error('私家车记录无效');
+            shop.personal=cars.map(c=>({model:c.model,bought:c.bought}));
+        }
+        if(!shared && shop.todayLesson && !data.travel?.trips?.some(t=>t.to==='school' && t.depart+rideMinutes===shop.todayLesson.start))
+            throw Error('缺少到校记录');
+        if(data.travel!==undefined) {
+            const t=data.travel;
+            if(!t || shared || shop.branch || (t.origin==='branch' && !data.branchDay) || !validPlace(t.origin) || !Array.isArray(t.trips)
+                || t.trips.length>29)throw Error('出行记录无效');
+            shop.startRoute(t.origin);
+            for(const leg of t.trips){
+                if(!leg || (leg.car!==undefined && !shop.personal.some(c=>c.model===leg.car)) || !validPlace(leg.to) || leg.to===shop.location || !Number.isFinite(leg.depart)
+                    || leg.depart<shop.arrival || (leg.to==='branch' && !data.branchDay)
+                    || (leg.depart===1200 ? leg.to!==(data.residence?.index??0) : leg.depart+rideMinutes>1200))
+                    throw Error('出行时间或地点无效');
+                shop.travel.trips.push({...leg});
+            }
+            const finished=data.reports.length===data.day;
+            if((finished && shop.location!==(data.residence?.index??0)) || (!finished && shop.arrival>=1200))
+                throw Error('返家记录无效');
+        }
+        if(data.residence!==undefined) {
+            const h=data.residence;
+            if(shared || shop.branch || !h || !count(h.index) || !homes[h.index] ||
+                !Array.isArray(h.bought) || h.bought.length!==homes.length ||
+                h.bought.some(day=>!count(day) || day>data.day)) throw Error('住宅记录无效');
+            const items=h.items===undefined?[]:h.items;
+            if(!Array.isArray(items) || items.length>itemIds.length || items.some(p=>!p ||
+                itemIds.indexOf(p.id)<0 || !count(p.day) || !p.day || p.day>data.day ||
+                (p.spot!==-1 && homeSpots(p.id).indexOf(p.spot)<0)) ||
+                new Set(items.map(p=>p.id)).size!==items.length)throw Error('家具记录无效');
+            const placed=items.filter(p=>p.spot>=0);
+            if(new Set(placed.map(p=>p.spot)).size!==placed.length)throw Error('家具位置重叠');
+            shop.residence={index:h.index,bought:h.bought.slice(),items:items.map(p=>({...p}))};
+            if(shop.usedArea>shop.home.space)throw Error('家具超出住宅面积');
+        }
+        if(data.parked!==undefined) {
+            if(shared || shop.branch || !Array.isArray(data.parked) || data.parked.some(v=>!v || !count(v.model)
+                || !vehicleTypes[v.model] || !validPurchase(v.bought))) throw Error('无效的闲置车辆');
+            shop.parked=data.parked.map(v=>({model:v.model,bought:v.bought}));
+        }
+        if (data.warehouse !== undefined) {
+            const w = data.warehouse;
+            if (shared || shop.branch || !w || !Number.isInteger(w.size) || !warehouseTypes[w.size]
+                || (w.mode!=='rent' && w.mode!=='buy') || !count(w.since) || !w.since || w.since>data.day
+                || skus.some(k=>!Array.isArray(w.stock?.[k]) || w.stock[k].some(c=>!validCost(k,c))))
+                throw Error('无效的仓库记录');
+            shop.pool.warehouse={...w,stock:{cola:w.stock.cola.slice(),chips:w.stock.chips.slice(),
+                water:w.stock.water.slice(),bread:w.stock.bread.slice()}};
+            if (shop.warehouseFree<0) throw Error('城市仓库超容');
+            if(w.targets!==undefined) {
+                if(!Array.isArray(w.targets) || w.targets.length!==2 || !w.targets.every(validTargets))
+                    throw Error('目标库存无效');
+                shop.warehouse.targets=w.targets.map(row=>row.slice());
+            }
+            if(w.vehicles!==undefined) {
+                if(!Array.isArray(w.vehicles) || w.vehicles.length!==shop.warehouseType.parking)
+                    throw Error('车位记录无效');
+                for(const car of w.vehicles) {
+                    if(car===null) continue;
+                    if(!car || !validPlan(car,!!shop.branchDay)) throw Error('车辆路线无效');
+                    if(car.bought===undefined ? car.driver!==undefined :
+                        !validPurchase(car.bought) || typeof car.driver!=='boolean' || (!car.driver && car.run))
+                        throw Error('购车或司机记录无效');
+                    const r=car.run;
+                    if(!r) continue;
+                    if(!count(r.day) || r.day<w.since || r.day>data.day || !count(r.trips)
+                        || !count(r.back) || r.back<car.start || r.back>Math.min(car.start+480,1200)
+                        || typeof r.repeat!=='boolean' || !Array.isArray(r.reasons) || r.reasons.some(s=>typeof s!=='string')
+                        || !Array.isArray(r.stops) || r.stops.length>r.trips*car.route.length)
+                        throw Error('配送记录无效');
+                    let previous=car.start;
+                    for(const stop of r.stops) {
+                        if(!count(stop.eta) || stop.eta<=previous || stop.eta>r.back || !count(stop.units)
+                            || stop.units<1 || stop.units>shop.capacity || car.route.indexOf(stop.store)<0
+                            || !validTargets(stop.counts) || stop.counts.reduce((sum,n)=>sum+n,0)!==stop.units
+                            || skus.reduce((total,k,i)=>total+stop.counts[i]*volume(k),0)>vehicleTypes[car.model].capacity)
+                            throw Error('配送站点无效');
+                        previous=stop.eta;
+                        if(stop.cargo===undefined) continue;
+                        if(r.day!==data.day || !stop.cargo || Object.keys(stop.cargo).some(k=>skus.indexOf(k as Sku)<0)
+                            || skus.some(k=>stop.cargo[k]!==undefined && (!Array.isArray(stop.cargo[k])
+                                || stop.cargo[k].some(c=>!validCost(k,c))))
+                            || skus.some((k,i)=>(stop.cargo[k]?.length??0)!==stop.counts[i]))
+                            throw Error('在途商品无效');
+                    }
+                }
+                // Retire old rentals without purchasing on the player's behalf.
+                // Only cargo already deducted from the depot must finish its journey.
+                shop.warehouse.vehicles=w.vehicles.map(car=>{
+                    if(!car || (!car.bought && !(car.run?.day===data.day && car.run.stops.some(s=>s.cargo)))) return null;
+                    const copy:Vehicle=JSON.parse(JSON.stringify(car));
+                    if(!copy.bought) copy.run.repeat=false;
+                    return copy;
+                });
+            }
+        }
         shop.renovation = data.renovation ?? 0;
         if (!count(shop.renovation) || (shop.renovation && !data.layout)) throw Error('无效的装修支出');
         if (data.layout) {
@@ -525,7 +1203,31 @@ export class ShopState {
         for (const report of data.reports) {
             if (report.day !== shop.reports.length + shop.firstDay || !Array.isArray(report.items)
                 || (report.branchPayment ?? 0) !== (report.day === shop.branchDay ? shop.funding : 0)
-                || report.rent !== shop.rent
+                || (report.homeIndex!==undefined && (!count(report.homeIndex) || !homes[report.homeIndex] || shop.branch))
+                || (report.tuition??0)!==(shop.branch?0:shop.lessons.find(l=>l.day===report.day)?.fee??0)
+                || !count(report.carPayment??0) || (report.carPayment??0)!==shop.personal.reduce((n,c)=>n+(c.bought===report.day?personalModels[c.model].price:0),0)
+                || !count(report.fares??0) || (report.fares??0)%taxiFare!==0 || (report.fares??0)>29*taxiFare
+                || (report.returnedAt!==undefined && (shop.branch || (report.returnedAt!==1200 && report.returnedAt!==1230)))
+                || (shop.branch && !!report.fares)
+                || (report.day===shop.day && ((report.fares??0)!==shop.fares ||
+                    (shop.travel && report.returnedAt!==Math.max(1200,shop.arrival))))
+                || !count(report.furnishingCost??0) || [0,dailyLiving,dailyLiving-fridgeSaving].indexOf(report.livingCost??0)<0
+                || !count(report.homeBonus??0) || (report.homeBonus??0)>25 || (report.homeBonus??0)%5!==0
+                || (report.television!==undefined && typeof report.television!=='boolean')
+                || (report.day===shop.day && ((report.furnishingCost??0)!==shop.furnishingCost ||
+                    (report.homeBonus??0)!==shop.homeBonus || (report.livingCost!==undefined && report.livingCost!==shop.livingCost)))
+                || !count(report.homePayment ?? 0) || !count(report.homeRent ?? 0)
+                || ((report.homeRent??0)>0 && homes[report.homeIndex]?.rent!==report.homeRent)
+                || (report.day===shop.day && ((report.homePayment ?? 0)!==shop.homePayment
+                    || (report.homeRent ?? 0)!==shop.homeRent
+                    || (report.homeIndex!==undefined && report.homeIndex!==shop.homeIndex)))
+                || !count(report.warehouseFee ?? 0) || !count(report.vehicleFee ?? 0)
+                || (report.transport!==undefined && typeof report.transport!=='string')
+                || report.rent !== shop.siteRent+(report.warehouseFee ?? 0)+(report.vehicleFee ?? 0)
+                || !count(report.driverWages ?? 0) || !count(report.vehiclePayment ?? 0)
+                || (report.vehiclePayment ?? 0)>(report.investment ?? 0)
+                || (report.day===shop.day && (report.rent!==shop.siteRent+shop.warehouseFee+(report.vehicleFee ?? 0)
+                    || (report.driverWages ?? 0)!==shop.driverWages || (report.vehiclePayment ?? 0)!==shop.vehiclePayment))
                 || (report.managed && (shop.branch || report.wages !== managerWage))
                 || report.items.length !== skus.length || report.items.some((item, i) =>
                     item.sku !== skus[i] || ![item.sold, item.missed, item.revenue].every(count) || !decimal(item.cost) || item.cost < 0)
@@ -538,9 +1240,10 @@ export class ShopState {
                 || ![report.wages ?? 0, report.investment ?? 0, report.manualFills ?? 0, report.autoFills ?? 0].every(count)
                 || [products.cola.capacity, expandedCapacity].indexOf(report.slotCapacity ?? products.cola.capacity) < 0
                 || (report.capacities && skus.some(sku => !count(report.capacities[sku])))
-                || report.profit !== amount(report.gross - report.rent - (report.wages ?? 0))
+                || report.profit !== amount(report.gross - report.rent - (report.wages ?? 0) - (report.driverWages ?? 0))
                 || report.closingCash !== report.openingCash + report.revenue - report.spending - report.rent
-                    - (report.investment ?? 0) - (report.wages ?? 0) - (report.branchPayment ?? 0))
+                    - (report.carPayment??0) - (report.tuition??0) - (report.fares??0) - (report.homePayment ?? 0) - (report.homeRent ?? 0) - (report.furnishingCost??0) - (report.livingCost??0)
+                    - (report.investment ?? 0) - (report.wages ?? 0) - (report.driverWages ?? 0) - (report.branchPayment ?? 0))
                 throw Error('无效的打烊小票');
             const alt = report.comparison;
             if (alt !== undefined && (!alt || typeof alt.doubleWater !== 'boolean' || !count(alt.shortage)
@@ -562,16 +1265,19 @@ export class ShopState {
             }
             shop.demand[sku] = shop.misses[sku] = data.misses[sku];
         }
-        if (shop.occupied > shop.capacity) throw Error('后仓超容');
+        if (shop.freeBackroom < 0 || (shop.closed && shop.incoming)) throw Error('后仓超容');
         for (const order of data.orders) {
             if (!Array.isArray(order.lines) || !order.lines.length || !count(order.units) || !count(order.total)
                 || !count(order.spaceAfter) || !count(order.cashAfter)
+                || (order.toWarehouse !== undefined && (order.toWarehouse!==true || !order.wholesale))
+                || (order.channel !== undefined && (!order.wholesale || (order.channel !== 'wholesale' && order.channel !== 'trade')))
+                || (order.channel === 'trade' && order.units < shop.tradeMinimum)
                 || (order.byManager && (!shop.manager || order.wholesale))
                 || (order.wholesale && (shop.day % 7 !== 1 || shop.day === 1 || shop.orders.length))
                 || order.lines.some(line => skus.indexOf(line.sku) < 0 || !count(line.count) || !line.count
-                    || (order.wholesale ? line.cost !== wholesaleCost(line.sku) || line.count % caseSize : line.cost !== products[line.sku].cost))
+                    || (order.wholesale ? !bulkCost(line.sku,line.cost,order.channel) || line.count % caseSize : line.cost !== products[line.sku].cost))
                 || order.units !== order.lines.reduce((n, line) => n + line.count, 0)
-                || order.total !== order.lines.reduce((n, line) => n + line.count * line.cost, 0))
+                || order.total !== amount(order.lines.reduce((n, line) => n + line.count * line.cost, 0)))
                 throw Error('无效的进货记录');
             shop.orders.push(order);
         }
@@ -595,6 +1301,13 @@ export class ShopState {
             shop.demand[sku]++;
         }
         for (const id of ids) if (id > shop.admitted) throw Error('顾客编号无效');
+        const bills=new Map<number,number>();
+        for(const p of shop.homeItems)bills.set(p.day,(bills.get(p.day)??0)+furnishings[p.id].price);
+        if(shop.history.some(r=>(r.furnishingCost??0)!==(bills.get(r.day)??0)))throw Error('家具账目不一致');
+        if(shop.residence) {
+            const paid=shop.residence.bought.reduce((total,day,i)=>day && shop.report(day)?total+homes[i].price:total,0);
+            if(paid!==shop.history.reduce((total,r)=>total+(r.homePayment??0),0)) throw Error('购房记录不一致');
+        }
         const replay = data.replay;
         if (replay !== undefined) {
             const drinks: Drink[] = ['water', 'cola'];
@@ -609,10 +1322,12 @@ export class ShopState {
             const cart: Cart = {};
             for (const line of data.delivery.lines) cart[line.sku] = line.count;
             const saved = data.delivery;
-            if (!shop.placeWholesale(cart) || saved.wholesale !== true || saved.units !== shop.delivery.units
-                || saved.total !== shop.delivery.total || saved.spaceAfter !== shop.delivery.spaceAfter
+            if (!shop.placeWholesale(cart,saved.channel,saved.toWarehouse) || saved.wholesale !== true || saved.units !== shop.delivery.units
+                || saved.total !== shop.delivery.total || !count(saved.spaceAfter)
+                || (saved.toWarehouse ? saved.toWarehouse!==true || saved.spaceAfter>shop.warehouseType.capacity
+                    : saved.spaceAfter!==shop.delivery.spaceAfter)
                 || saved.cashAfter !== shop.delivery.cashAfter || saved.lines.length !== shop.delivery.lines.length
-                || saved.lines.some((line, i) => line.sku !== shop.delivery.lines[i].sku || line.cost !== wholesaleCost(line.sku)))
+                || saved.lines.some((line, i) => line.sku !== shop.delivery.lines[i].sku || line.cost !== shop.delivery.lines[i].cost))
                 throw Error('无效的待配送订单');
         }
         return shop;
@@ -620,7 +1335,7 @@ export class ShopState {
 
     closeDay(): DayReport | null {
         if (this.closed) return this.report(this.day);
-        if (this.visitors.size) return null;
+        if (this.visitors.size || this.incoming) return null;
         const items = skus.map(sku => {
             const sales = this.sales.filter(sale => sale.sku === sku);
             return {
@@ -629,22 +1344,30 @@ export class ShopState {
                 cost: amount(sales.reduce((sum, sale) => sum + sale.cost, 0)),
             };
         });
+        this.returnHome();
         const report: DayReport = {
+            ...(this.tuition?{tuition:this.tuition}:{}),
+            ...(this.travel?{fares:this.fares,returnedAt:Math.max(1200,this.arrival)}:{}),
             day: this.day, items, sold: this.sales.length, missed: this.missed,
             revenue: this.revenue, cost: this.cost, gross: this.gross,
-            spending: this.spending, rent: this.rent, profit: amount(this.gross - this.rent - this.wages),
+            television:this.television,
+            ...(!this.branch ? {homeIndex:this.homeIndex,homePayment:this.homePayment,homeRent:this.homeRent,
+                carPayment:this.carPayment,furnishingCost:this.furnishingCost,livingCost:this.livingCost,homeBonus:this.homeBonus} : {}),
+            warehouseFee: this.warehouseFee, vehiclePayment:this.vehiclePayment, driverWages:this.driverWages,
+            transport:this.transportSummary(), spending: this.spending, rent: this.rent, profit: amount(this.gross - this.rent - this.payroll),
             slotCapacity: this.slotCapacity, investment: this.investment, wages: this.wages,
             managed: this.manager, branchPayment: this.branchPayment,
             manualFills: this.manualFills, autoFills: this.autoFills,
-            openingCash: this.openingCash, closingCash: this.cash - this.rent,
+            openingCash: this.openingCash, closingCash: this.cash - this.fixedFees,
         };
         if (this.layout) report.capacities = this.slots;
         if (this.day % 7 === 0) {
             report.inventory = {} as Record<Sku, number>;
             report.inventoryCost = {} as Record<Sku, number>;
             for (const sku of skus) {
-                report.inventory[sku] = this.stock[sku].shelf + this.stock[sku].backroom;
-                report.inventoryCost[sku] = this.stockValue(sku);
+                report.inventory[sku] = this.stock[sku].shelf + this.stock[sku].backroom
+                    + (this.branch ? 0 : this.warehouse?.stock[sku].length ?? 0);
+                report.inventoryCost[sku] = amount(this.stockValue(sku)+(this.branch ? 0 : this.warehouseValue(sku)));
             }
         }
         if (this.replay) {
@@ -662,19 +1385,29 @@ export class ShopState {
         return report;
     }
 
-    nextDay(): boolean {
-        if (!this.closed) return false;
+    get canStartTomorrow() {
         const delivery = this.scheduled;
-        if (delivery && (delivery.units + this.occupied > this.capacity || delivery.total > this.cash - this.nextWage)) return false;
+        return this.closed && (!delivery || ((delivery.toWarehouse || delivery.units + this.occupied <= this.capacity)
+            && delivery.total <= this.cash - this.nextWage));
+    }
+
+    nextDay(): boolean {
+        if (!this.canStartTomorrow) return false;
+        const delivery = this.scheduled;
         this.openingCash = this.cash;
         this.renovation = 0;
         this.dayNumber++;
+        if(this.travel)this.travel={origin:this.homeIndex,trips:[]};
+        if(!this.branch && this.warehouse?.vehicles) {
+            this.warehouse.vehicles=this.vehicles.map(v=>v?.bought?v:null);
+        }
         this.replay = undefined;
         this.sales.length = 0;
         this.orders.length = 0;
         this.manualFills = this.autoFills = 0;
-        if (this.staffed && this.openingCash < dailyWage) this.staffed = false;
+        if (this.staffed && this.openingCash < dailyWage + this.driverWages) this.staffed = false;
         if (delivery) {
+            if (delivery.toWarehouse) this.pool.reserved-=this.orderVolume(delivery);
             this.receive(delivery);
             this.scheduled = null;
         }
@@ -698,7 +1431,10 @@ export class ShopState {
         return {
             number: end / 7, sold: sum(r => r.sold), missed: sum(r => r.missed),
             revenue: sum(r => r.revenue), gross: sum(r => r.gross), spending: sum(r => r.spending),
-            rent: sum(r => r.rent), wages: sum(r => r.wages || 0), investment: sum(r => r.investment || 0),
+            rent: sum(r => r.rent), wages: sum(r => (r.wages || 0)+(r.driverWages || 0)), investment: sum(r => r.investment || 0),
+            fares:sum(r=>r.fares??0),tuition:sum(r=>r.tuition??0),
+            housing:sum(r=>(r.homePayment??0)+(r.homeRent??0)),
+            household:sum(r=>(r.carPayment??0)+(r.livingCost??0)+(r.furnishingCost??0)),
             profit: sum(r => r.profit), cash: last.closingCash,
             branchPayment: sum(r => r.branchPayment || 0), start: days[0].day,
             items, missedGross: items.reduce((n, item) => n + item.missedGross, 0),
@@ -707,46 +1443,58 @@ export class ShopState {
         };
     }
 
-    get nextWage() { return this.manager ? managerWage : this.staffed && this.cash >= dailyWage ? dailyWage : 0; }
+    get nextWage() { return this.driverWages + (this.manager ? managerWage : this.staffed && this.cash >= dailyWage + this.driverWages ? dailyWage : 0); }
 
-    wholesaleQuote(cart: Cart) {
-        const { order, error } = this.price(cart, true);
+    wholesaleQuote(cart: Cart, channel: Contract = 'wholesale', toWarehouse = false) {
+        const { order, error } = this.price(cart, true, channel, toWarehouse);
         const retail = order.lines.reduce((n, l) => n + l.count * products[l.sku].cost, 0);
         return { order, retail, error };
     }
 
-    placeWholesale(cart: Cart) {
-        const { order, error } = this.wholesaleQuote(cart);
+    private orderVolume(order:Purchase) {
+        return order.lines.reduce((sum,l)=>sum+l.count*volume(l.sku),0);
+    }
+
+    placeWholesale(cart: Cart, channel: Contract = 'wholesale', toWarehouse = false) {
+        const { order, error } = this.wholesaleQuote(cart,channel,toWarehouse);
         if (error) return false;
+        if (toWarehouse) this.pool.reserved+=this.orderVolume(order);
         this.scheduled = order;
         return true;
     }
 
     cancelWholesale() {
         if (!this.scheduled) return false;
+        if (this.scheduled.toWarehouse) this.pool.reserved-=this.orderVolume(this.scheduled);
         this.scheduled = null;
         return true;
     }
 
     quote(cart: Cart) { return this.price(cart, false); }
 
-    private price(cart: Cart, wholesale: boolean) {
-        const lines = skus.map(sku => ({ sku, count: cart[sku] ?? 0, cost: wholesale ? wholesaleCost(sku) : products[sku].cost }));
+    private price(cart: Cart, wholesale: boolean, channel: Contract = 'wholesale', toWarehouse = false) {
+        const lines = skus.map(sku => ({ sku, count: cart[sku] ?? 0, cost: wholesale ? this.contractCost(sku,channel) : products[sku].cost }));
         const invalid = Object.keys(cart).some(key => skus.indexOf(key as Sku) < 0)
             || lines.some(line => !Number.isSafeInteger(line.count) || line.count < 0);
         const units = lines.reduce((sum, line) => sum + line.count, 0);
-        const total = lines.reduce((sum, line) => sum + line.count * line.cost, 0);
+        const total = amount(lines.reduce((sum, line) => sum + line.count * line.cost, 0));
         const cashAfter = this.cash - total - (wholesale ? this.nextWage : 0);
-        const spaceAfter = this.capacity - this.occupied - units;
+        const spaceAfter = toWarehouse ? this.warehouseFree-lines.reduce((n,l)=>n+l.count*volume(l.sku),0)
+            : this.freeBackroom - units;
         const order: Purchase = {
-            ...(wholesale ? { wholesale: true } : {}),
+            ...(wholesale ? { wholesale: true, channel } : {}),
+            ...(toWarehouse ? {toWarehouse:true} : {}),
             lines: lines.filter(line => line.count > 0), units, total, cashAfter, spaceAfter,
         };
-        const error = wholesale && (!this.closed || this.day % 7) ? '仅周日打烊后可订货'
+        const error = toWarehouse && !this.warehouse ? '请先租用或购买仓库'
+            : wholesale && channel !== 'trade' && channel !== 'wholesale' ? '无效的供货渠道'
+            : wholesale && (!this.closed || this.day % 7) ? '仅周日打烊后可订货'
             : wholesale && this.scheduled ? '已有待配送订单' : !wholesale && this.closed ? '今日已打烊'
             : invalid ? '进货数量无效' : !units ? '请选择进货数量'
             : wholesale && lines.some(line => line.count % caseSize) ? '请按整箱订货'
+            : wholesale && channel === 'trade' && units < this.tradeMinimum ? '贸易订单满 '+this.tradeMinimum+' 件起订，还差 '+(this.tradeMinimum-units)+' 件'
             : spaceAfter < 0 && cashAfter < 0 ? '仓位和现金都不足'
+            : toWarehouse && spaceAfter<0 ? '仓库容量还差 '+(-spaceAfter)
             : spaceAfter < 0 ? '仓位不足，请减少 ' + (-spaceAfter) + ' 件'
             : cashAfter < 0 ? '现金不足，还差 ¥' + (-cashAfter) : '';
         return { order, error };
@@ -775,6 +1523,10 @@ export class ShopState {
 
     private receive(order: Purchase) {
         for (const { sku, count, cost } of order.lines) {
+            if (order.toWarehouse) {
+                this.warehouse.stock[sku].push(...Array(count).fill(cost));
+                continue;
+            }
             const stock = this.stock[sku];
             if (order.wholesale && !this.costs[sku]) {
                 this.costs[sku] = Array(stock.shelf + stock.backroom).fill(products[sku].cost);
@@ -793,11 +1545,18 @@ export class ShopState {
         this.demand[sku]++;
         const stock = this.stock[sku];
         if (this.manager && this.shelfCapacity(sku) && stock.shelf + stock.backroom <= lowStock) {
-            const count = Math.min(6, this.capacity - this.occupied, Math.floor((this.cash - this.rent) / products[sku].cost));
+            const count = Math.min(6, this.freeBackroom, Math.floor((this.cash - this.fixedFees) / products[sku].cost));
             if (count > 0) this.buy({ [sku]: count }, true);
         }
         this.clerkRound();
         return id;
+    }
+
+    // A late opening turns elapsed arrivals into misses without taking shelf stock.
+    missBeforeOpening(sku:Sku) {
+        if(this.closed)throw Error('今日已打烊');
+        this.misses[sku]++;
+        this.demand[sku]++;
     }
 
     // A background visit uses the same sales, FIFO, restocking and missed-sale logic as the shop floor.
@@ -863,10 +1622,10 @@ export function chainTotals(...shops: ShopState[]) {
     const internalTransfer = shops.some(s => s.branch) && shops.some(s => s.branchPayment) ? branchCash : 0;
     return {
         cash: sum(s => s.cash), revenue: sum(s => s.revenue), gross: sum(s => s.gross),
-        sold: sum(s => s.ledger.length), missed: sum(s => s.missed), wages: sum(s => s.wages),
+        sold: sum(s => s.ledger.length), missed: sum(s => s.missed), wages: sum(s => s.payroll),
         rent: sum(s => s.rent), spending: sum(s => s.spending),
-        profit: sum(s => s.gross - s.rent - s.wages),
+        profit: sum(s => s.gross - s.rent - s.payroll),
         investment: sum(s => s.investment + s.branchPayment) - internalTransfer,
-        inventory: sum(s => skus.reduce((n, sku) => n + s.stockValue(sku), 0)),
+        inventory: sum(s => s.inTransitValue + skus.reduce((n, sku) => n + s.stockValue(sku) + (s.branch ? 0 : s.warehouseValue(sku)), 0)),
     };
 }

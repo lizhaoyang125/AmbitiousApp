@@ -229,3 +229,62 @@ test('a full aisle advances through the corner in arrival order, including after
     assert.equal(shop.ledger.length, 9);
     assert.deepEqual(shop.ledger.map(sale => sale.id), [...seen]);
 });
+
+test('changing one display exchanges stock, persists and preserves the standard expansion', () => {
+    const shop = new ShopState();
+    const layout = defaultLayout();
+    const cash = shop.cash;
+    assert.equal(shop.changeRack(layout, 4, 'bread'), false);
+    assert.equal(shop.changeRack(layout, 1, 'chips'), false);
+    assert.ok(shop.changeRack(layout, 1, 'bread'));
+    assert.equal(shop.cash, cash);
+    assert.deepEqual(shop.stock.chips, { shelf: 0, backroom: 18 });
+    assert.deepEqual(shop.stock.bread, { shelf: 12, backroom: 6 });
+    assert.equal(shop.changeRack(layout, 1, 'water'), false);
+    const saved = reload(shop);
+    plan(saved.layout);
+    assert.deepEqual(saved.layout.fixtures.map(f => f.kind), ['cola', 'bread', 'water', 'bread', 'counter']);
+    assert.ok(saved.changeRack(saved.layout, 3, 'water'));
+    assert.equal(saved.shelfCapacity('bread'), 6);
+    assert.equal(saved.shelfCapacity('water'), 12);
+    saved.closeDay();
+    saved.nextDay();
+    saved.closeDay();
+    saved.nextDay();
+    assert.ok(saved.invest('shelves'));
+    assert.equal(saved.shelfCapacity('water'), 16);
+    assert.equal(saved.shelfCapacity('chips'), 0);
+    saved.arrive('water');
+    assert.equal(saved.changeRack(saved.layout, 0, 'bread'), false);
+});
+
+test('a full backroom permits an even exchange but rejects overflow atomically', () => {
+    const shop = new ShopState();
+    const layout = defaultLayout();
+    assert.ok(shop.purchase({ bread: 52 }));
+    assert.ok(shop.changeRack(layout, 2, 'chips'));
+    assert.equal(shop.occupied, 100);
+    assert.ok(shop.changeRack(shop.layout, 3, 'chips'));
+    const before = JSON.stringify(shop.snapshot());
+    assert.equal(shop.rackChange(shop.layout, 0, 'chips').shortage, 6);
+    assert.equal(shop.changeRack(shop.layout, 0, 'chips'), false);
+    assert.equal(JSON.stringify(shop.snapshot()), before);
+});
+
+test('legacy water displays become individually editable without losing upgrades', () => {
+    const shop = new ShopState();
+    shop.closeDay();
+    shop.nextDay();
+    assert.ok(shop.changeShelf());
+    const layout = defaultLayout();
+    layout.fixtures[1].level = 2;
+    commitLayout(shop, layout);
+    const saved = reload(shop);
+    assert.ok(saved.changeRack(saved.layout, 2, 'cola'));
+    assert.equal(saved.layout.fixtures[0].kind, 'water');
+    assert.equal(saved.layout.fixtures[1].level, 2);
+    assert.equal(saved.shelfCapacity('cola'), 6);
+    assert.equal(saved.shelfCapacity('water'), 6);
+    assert.equal(saved.customLayout, true);
+    plan(reload(saved).layout);
+});

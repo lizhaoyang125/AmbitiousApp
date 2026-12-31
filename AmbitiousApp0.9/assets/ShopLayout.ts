@@ -10,7 +10,7 @@ export const finishes = [
     { name: '木地板', rate: 4 },
     { name: '高级瓷砖', rate: 8 },
 ] as const;
-export type Layout = { size: number; flooring?: FloorLevel; fixtures: Fixture[] };
+export type Layout = { size: number; standard?: boolean; flooring?: FloorLevel; fixtures: Fixture[] };
 export type Stop = Point & { facing: Facing };
 export type Desk = { id: number; spots: Point[]; turn: number; facing: Facing };
 export interface Routes {
@@ -167,12 +167,11 @@ export function plan(layout: Layout, existing = false): Routes {
     const pixel = (id: number) => center(id % width, Math.floor(id / width));
     const entry = key(width / 2 - 1, height - 1), rear = key(width / 2 - 1, 0);
     const occupied = new Set<number>();
-    const initial = defaultLayout();
     let checkouts = 0, racks = 0;
     for (let i = 0; i < layout.fixtures.length; i++) {
         const f = layout.fixtures[i];
         if (['water','cola','chips','bread','counter','plant'].indexOf(f.kind) < 0
-            || (i < 5 && initial.fixtures[i].kind !== f.kind) || !Number.isInteger(f.level)
+            || (i < 4 && !isRack(f.kind)) || (i === 4 && f.kind !== 'counter') || !Number.isInteger(f.level)
             || f.level < 1 || f.level > (isRack(f.kind) ? 3 : 1) || typeof f.rotated !== 'boolean'
             || typeof f.stored !== 'boolean' || !Number.isInteger(f.x) || !Number.isInteger(f.y))
             throw Error('无效的设施');

@@ -1,4 +1,5 @@
 // Times are minutes since midnight. One real second advances 90 shop seconds.
+export const wakeUp = 6 * 60;
 export const opening = 8 * 60;
 export const closing = 20 * 60;
 const waves = [
@@ -10,14 +11,14 @@ const waves = [
 
 export function isWeekend(day: number) { return day % 7 === 6 || day % 7 === 0; }
 
-export function dailyVisitors(weekend: boolean, attraction: number) {
-    return Math.round((weekend ? 60 : 50) * (100 + attraction) / 100);
+export function dailyVisitors(weekend: boolean, attraction: number, share = 1) {
+    return Math.round((weekend ? 60 : 50) * (100 + attraction) / 100 * share);
 }
 
-function schedule(weekend: boolean, attraction: number, random?: () => number) {
+function schedule(weekend: boolean, attraction: number, share: number, random?: () => number) {
     // Round cumulative targets so rounding individual periods cannot change the daily total.
     let weight = 0, assigned = 0;
-    const total = dailyVisitors(weekend, attraction);
+    const total = dailyVisitors(weekend, attraction, share);
     const periods = waves.map(w => {
         weight += w.visitors;
         const target = Math.round(total * weight / 50);
@@ -51,16 +52,20 @@ export class ShopHours {
     private minutes = opening;
     readonly weekend: boolean;
     private readonly schedule: ReturnType<typeof schedule>;
-    constructor(day = 1, random: (() => number) | null = Math.random, attraction = 0) {
+    readonly share: number;
+    constructor(day = 1, random: (() => number) | null = Math.random, attraction = 0, share = 1) {
+        if (!Number.isFinite(share) || share <= 0 || share > 1 || dailyVisitors(false, attraction, share) < 5)
+            throw Error('无效的商圈客流');
+        this.share = share;
         this.weekend = isWeekend(day);
-        this.schedule = schedule(this.weekend, attraction, random ?? undefined);
+        this.schedule = schedule(this.weekend, attraction, share, random ?? undefined);
     }
     get exactTime() { return this.minutes; }
     get arrivals() { return this.schedule.arrivals; }
 
-    static restore(minutes: number, admitted: number, day = 1, saved?: number[], grouped = false, attraction = 0) {
+    static restore(minutes: number, admitted: number, day = 1, saved?: number[], grouped = false, attraction = 0, share = 1) {
         // Use the old evenly spaced timetable to validate legacy saves.
-        const clock = new ShopHours(day, null, attraction);
+        const clock = new ShopHours(day, null, attraction, share);
         const { arrivals } = clock.schedule;
         if (saved !== undefined) {
             if (!Array.isArray(saved) || saved.length !== arrivals.length || saved.some((time, i) => {
@@ -125,7 +130,7 @@ export class ShopHours {
         this.minutes = this.wave.end;
         // Leave the floor empty until the next shopper is due, including after a reload.
         if (!this.ended && this.arrivals[next] === this.minutes) {
-            this.arrivals[next] = (this.minutes + this.arrivals[next + 1]) / 2;
+            this.arrivals[next] = (this.minutes + Math.min(this.arrivals[next + 1] ?? closing, this.wave.end)) / 2;
         }
     }
 }

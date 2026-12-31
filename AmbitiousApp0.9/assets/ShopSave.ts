@@ -1,4 +1,4 @@
-import type { ShopSnapshot, Sku } from './ShopState';
+import type { Cart, Contract, ShopSnapshot, ShopState, Sku } from './ShopState';
 import type { Point } from './ShopLayout';
 
 export type Stage = 'enter' | 'choose' | 'wait' | 'pick' | 'carry' | 'queue' | 'checkout' | 'pay' | 'miss' | 'exit';
@@ -20,6 +20,9 @@ export interface Visit {
 
 type LegacyVisit = Omit<Visit, 'id' | 'stage'> & { stage: Stage | 'gap' };
 export type Progress = {
+    catalog?: number;
+    marketShare?: number;
+    suspended?: boolean;
     weekend?: boolean;
     shop: ShopSnapshot;
     other?: ShopSnapshot;
@@ -29,6 +32,8 @@ export type Progress = {
     continuous?: boolean;
     otherArrivals?: number[];
     preparing: boolean;
+    // The shop schedule stays at 08:00 until the player leaves home.
+    waking?: boolean;
 } & (LegacyVisit | { visits: Visit[]; arrivals: number[] });
 
 function inLine(v: Visit) {
@@ -47,6 +52,8 @@ export function checkVisit(p: Progress, limit = 60): Visit[] {
         id: admitted, stage: p.stage, sku: p.sku, facing: p.facing,
         fromY: p.fromY, toY: p.toY, elapsed: p.elapsed, seconds: p.seconds,
     }];
+    if (p.waking!==undefined && (typeof p.waking!=='boolean' || (p.waking && (!p.preparing || admitted>0))))
+        throw Error('无效的起床进度');
     if (typeof p.paused !== 'boolean' || typeof p.preparing !== 'boolean' || !Array.isArray(visits)
         || ('visits' in p && !Array.isArray(p.arrivals)) || (p.preparing && visits.length)
         || visits.length > limit || new Set(visits.map(v => v.id)).size !== visits.length)
@@ -79,6 +86,26 @@ export function checkVisit(p: Progress, limit = 60): Visit[] {
 // Alternate keys. A failed write never replaces the last successfully loaded slot.
 const defaultKeys = ['AmbitiousApp0.9.shop.v1.a', 'AmbitiousApp0.9.shop.v1.b'];
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
+
+// Contracts belong to the local city, independent of any one store's save slot.
+const supplierKey = (channel: Contract) => 'AmbitiousApp0.9.supplier.v1.' + channel;
+
+export function contracted(store: Store, channel: Contract) {
+    try { return store.getItem(supplierKey(channel)) === 'signed'; }
+    catch { return false; }
+}
+
+export function signSupplier(store: Store, channel: Contract) {
+    if (contracted(store,channel)) return true;
+    try {
+        store.setItem(supplierKey(channel),'signed');
+        return contracted(store,channel);
+    } catch { return false; }
+}
+
+export function orderFromSupplier(store: Store, shop: ShopState, channel: Contract, cart: Cart, toWarehouse=false) {
+    return contracted(store,channel) && shop.placeWholesale(cart,channel,toWarehouse);
+}
 
 export class ShopSave {
     private readonly keys: string[];

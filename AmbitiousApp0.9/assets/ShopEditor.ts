@@ -7,7 +7,7 @@ import { Furnishings } from './ShopFurnishings';
 import { levelCapacity, products, ShopState, skus } from './ShopState';
 import { button, caption, cream, green, ink, money, orange, paint, part, styleButton } from './ShopUI';
 
-export function editLayout(root: Node, shop: ShopState, start: Point, finish: (savedView?: Point) => void) {
+export function editLayout(root: Node, shop: ShopState, start: Point, finish: (savedView?: Point) => void, marketShare = 1) {
     const modal = part(root, 'Decorator', 180, 390, 360, 780);
     modal.on(Node.EventType.TOUCH_END, e => e.propagationStopped = true);
     const bg = paint(modal);
@@ -202,7 +202,7 @@ export function editLayout(root: Node, shop: ShopState, start: Point, finish: (s
             caption(row,'Name',131,23,108,17,name,i<installed?'#887e71':green);
             caption(row,'Price',243,23,100,16,status,i>installed ? orange : ink);
             caption(row,'Bonus',187,51,218,14, '吸引力 +' + i*10 + '%    今日预计 ' +
-                dailyVisitors(isWeekend(shop.day),i*10) + ' 人',ink);
+                dailyVisitors(isWeekend(shop.day),(shop.site.attraction ?? 0)+shop.marketing+i*10,marketShare) + ' 人',ink);
             caption(row,'Select',187,76,218,13,i===selected?'当前选择':i<installed?'':i===installed?'恢复原样':
                 money(rate) + ' / ㎡    点击预览 ›',green);
             if (i>=installed) row.on(Node.EventType.TOUCH_END,()=>{
