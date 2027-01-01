@@ -122,17 +122,21 @@ export function supplyList(root: Node, visit: (s:Supplier)=>void, mode: 'map'|'s
         caption(row,'Terms',191,50,190,14,info.batch+'  ·  '+info.price,ink);
         const action=s.id==='community'?(mode==='week'?'仅店内':'免签约'):signed?(mode==='week'?'订货 ›':'已签约'):'去签约 ›';
         caption(row,'Action',262,23,68,14,action,signed?green:orange);
-        caption(row,'Location',191,76,202,13,districtAt(s.point).name+' · '+(s.id==='community'?'随时到货':'周日下单'),ink);
+        caption(row,'Location',191,76,202,13,mode==='map' && s.id==='wholesale'?'成品周日订 · 工厂原料随时购':districtAt(s.point).name+' · '+(s.id==='community'?'随时到货':'周日下单'),ink);
         row.on(Node.EventType.TOUCH_END,()=>{close(modal);visit(s);});
     });
     button(card,'Back',163,465,288,mode==='map'?'返回地图':mode==='week'?'返回周报':'返回后仓',()=>close(modal),'quiet');
 }
 
-export function supplierInfo(root: Node, supplier: Supplier, back?: ()=>void,visit?:()=>void,viewOnly=false,first?:ShopState) {
+export function supplierInfo(root: Node, supplier: Supplier, back?: ()=>void,visit?:()=>void,viewOnly=false,first?:ShopState,materials?:()=>void) {
     const {id,name,point}=supplier;
     const {price,batch,note,color}=offer(id,first);
-    const {modal,card,box}=dayCard(root,'SupplyInfo',394,name);
-    place(card,180,498);
+    const raw=id==='wholesale' && materials;
+    const {modal,card,box}=dayCard(root,'SupplyInfo',raw?458:394,name);
+    place(card,180,raw?466:498);
+    if(raw)button(card,'Materials',163,412,292,first?.factories.length?'工厂原料采购  ·  免签约直送 ›':'工厂原料采购  ·  先选择厂房 ›',()=>{
+        close(modal);materials();
+    });
     // Keep the selected building bright while dimming the surrounding blocks.
     supplyBuilding(modal,180,180,supplier).setScale(.82,.82,1);
     const local=id==='community';
@@ -143,8 +147,8 @@ export function supplierInfo(root: Node, supplier: Supplier, back?: ()=>void,vis
     caption(card,'Amount',87,154,135,18,batch,color);
     caption(card,'Cost',238,124,132,13,'相对临时进价',ink);
     caption(card,'Price',238,154,134,18,local?'原价':price,color);
-    caption(card,'Note',163,205,298,15,note);
-    caption(card,'Timing',163,233,298,14,local?'店内点「后仓 · 进货」，按件购买':'周日打烊后在周报订货，周一到货扣款',ink);
+    caption(card,'Note',163,205,298,15,raw?'成品批发  ·  '+note:note);
+    caption(card,'Timing',163,233,298,14,local?'店内后仓或家用电脑按件进货':'电话预约或周日周报订货，周一到货扣款',ink);
     caption(card,'Scope',163,261,298,14,local?'无需签约，直接送达本店':'一次签约，本机所有门店长期可用',ink);
     const status=caption(card,'Status',163,303,300,15,'');
     const leave=()=>{close(modal);back?.();};

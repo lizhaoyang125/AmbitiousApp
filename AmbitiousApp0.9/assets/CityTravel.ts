@@ -5,7 +5,7 @@ import { clockText,opening,closing } from './ShopHours';
 import { Destination,homes,personalModels,ShopState,taxiFare,rideMinutes } from './ShopState';
 import { button,caption,green,ink,money,orange,paint,part } from './ShopUI';
 
-const names={school:'培训学校',dealer:'汽车销售中心',first:'首店',branch:'分店',warehouse:'城市仓库',talent:'人才市场',community:'社区供货站',wholesale:'批发市场',trade:'进出口贸易公司'};
+const names={school:'培训学校',dealer:'汽车销售中心',first:'首店',branch:'分店',third:'三店',warehouse:'城市仓库',talent:'人才市场',community:'社区供货站',wholesale:'批发市场',trade:'进出口贸易公司'};
 export const placeName=(p:Destination)=>typeof p==='number'?homes[p].name:names[p];
 
 function cab(parent:Node,car?:number) {
@@ -63,13 +63,13 @@ export function confirmTaxi(root:Node,first:ShopState,to:Destination,depart:numb
 }
 
 export function destinationsMenu(root:Node,first:ShopState,branch:boolean,time:number,go:(to:Destination)=>void) {
-    const places:Destination[]=['first',...(branch?['branch' as const]:[]),first.homeIndex,'warehouse','talent','dealer','community','wholesale','trade','school'];
+    const places:Destination[]=['first',...(branch?['branch' as const]:[]),...(first.storeCount===3?['third' as const]:[]),first.homeIndex,'warehouse','talent','dealer','community','wholesale','trade','school'];
     const {card,modal}=dayCard(root,'Destinations',673,'选择目的地');
     caption(card,'Now',163,84,296,15,clockText(time)+'   ·   '+placeName(first.location)+'    '+money(first.cash));
     function close(){modal.active=false;modal.destroy();}
     places.forEach((to,i)=>{
         const here=first.location===to;
-        button(card,'Go'+i,163,126+i*47,284,(to===first.homeIndex?'我家 · ':'')+placeName(to)+(here?'   ·   所在地':'  ›'),()=>{
+        button(card,'Go'+i,163,122+i*(places.length>10?43:47),284,(to===first.homeIndex?'我家 · ':'')+placeName(to)+(here?'   ·   所在地':'  ›'),()=>{
             close();go(to);
         },here?'primary':'quiet');
     });

@@ -101,7 +101,7 @@ test('management accelerates the manager and second store, HR stacks with staffe
     assert.equal(state.tuition,0);
     assert.equal(other.tuition,20);
     assert.ok(other.managed);
-    assert.equal(other.skill('management').next,0);
+    assert.equal(other.skill('management').next,2100);
 });
 
 test('trade threshold and contract discount affect new orders, earlier FIFO costs survive later training',()=>{

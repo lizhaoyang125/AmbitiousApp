@@ -25,7 +25,7 @@ export function weekReport(root: Node, shop: ShopState, end: number, back: () =>
     box(13, 345, 300, 1, '#c7ad83');
     const stats: [string, number][] = [
         ['销售收入', week.revenue], ['销售毛利', week.gross], ['进货支出', week.spending],
-        ['场地费与工资', week.rent + week.wages], [week.branchPayment ? '投资与分店拨款' : '投资支出', week.investment + week.branchPayment], ['经营利润', week.profit],
+        [week.advertising?'场地、工资与广告':'场地费与工资', week.rent + week.wages + week.advertising], [week.branchPayment ? '投资与分店拨款' : '投资支出', week.investment + week.branchPayment], ['经营利润', week.profit],
     ];
     stats.forEach(([name, value], i) => {
         const x = i % 2 ? 238 : 88, y = 366 + Math.floor(i / 2) * 54;
@@ -42,13 +42,14 @@ export function weekReport(root: Node, shop: ShopState, end: number, back: () =>
     return modal;
 }
 
-export function wholesaleForm(root: Node, shop: ShopState, back: () => void, submit: (cart: Cart, toWarehouse:boolean) => boolean, channel: Contract) {
+export function wholesaleForm(root: Node, shop: ShopState, back: () => void, submit: (cart: Cart, toWarehouse:boolean) => boolean, channel: Contract, phone=false) {
+    const advance=phone && !(shop.closed && shop.day%7===0);
     const tradeMinimum=shop.tradeMinimum;
     const trade = channel === 'trade';
     const source = trade ? '贸易' : '批发';
     const extra=shop.warehouse ? 60 : 0;
     let toWarehouse=!!shop.warehouse && trade;
-    const { modal, card, box } = dayCard(root, 'Wholesale', 644+extra, source+'订货  ·  周一配送');
+    const { modal, card, box } = dayCard(root, 'Wholesale', 644+extra, phone?shop.storeName+' · '+source+'预约':source+'订货  ·  周一配送');
     const cart: Cart = {};
     if (trade) {
         const perItem = tradeMinimum / skus.length;
@@ -57,7 +58,7 @@ export function wholesaleForm(root: Node, shop: ShopState, back: () => void, sub
             for(const sku of skus) cart[sku]=perItem;
             update();
         },'quiet').setScale(.95,.8,1);
-    } else caption(card, 'Terms', 163, 78, 298, 16, '每箱 ' + caseSize + ' 件，按下方批发价到货扣款');
+    } else caption(card, 'Terms', 163, 78, 298, 16, advance?'每箱 '+caseSize+' 件，周日核单后周一扣款':'每箱 ' + caseSize + ' 件，按下方批发价到货扣款');
     const storage=caption(card,'Warehouse',163,107,300,14,'',ink);
     ['商品', '每件 临时 / '+source, '订货箱数'].forEach((t, i) =>
         caption(card, 'Head' + i, [45, 128, 242][i], 142, [70, 114, 125][i], 13, t, ink));
@@ -67,7 +68,7 @@ export function wholesaleForm(root: Node, shop: ShopState, back: () => void, sub
         const item = products[sku];
         caption(card, 'Name' + i, 46, y - 10, 68, 15, item.name);
         caption(card, 'Stock' + i, 46, y + 11, 68, 12, '余 ' + (shop.stock[sku].backroom + shop.stock[sku].shelf) + ' 件', ink);
-        caption(card, 'Price' + i, 126, y, 95, 15, money(item.cost) + ' / ' + money(shop.contractCost(sku,channel)), ink);
+        caption(card, 'Price' + i, 126, y, 95, 15, money(shop.purchaseCost(sku)) + ' / ' + money(shop.contractCost(sku,channel)), ink);
         const quantity = caption(card, 'Count' + i, 244, y, 46, 17, '0');
         function change(delta: number) {
             cart[sku] = Math.max(0, Math.min(Math.max(shop.warehouseType?.capacity ?? 0,shop.capacity), (cart[sku] || 0) + delta * caseSize));
@@ -85,23 +86,23 @@ export function wholesaleForm(root: Node, shop: ShopState, back: () => void, sub
     const hint = caption(card, 'Hint', 163, 557, 304, 14, '');
     const destinations=shop.warehouse ? ['门店后仓','城市仓库'].map((name,i)=>
         button(card,'Destination'+i,88+150*i,604,141,name,()=>{toWarehouse=!!i;update();},'quiet')) : [];
-    button(card, 'Back', 87, 603+extra, 138, '返回周报', back, 'quiet');
-    const confirm = button(card, 'Confirm', 239, 603+extra, 138, '确认订货', () => {
-        if (modal.active && !shop.wholesaleQuote(cart,channel,toWarehouse).error && !submit(cart,toWarehouse)) {
-            hint.string='协议不可用，请返回周报重新选择货源';
+    button(card, 'Back', 87, 603+extra, 138, phone?'返回电话':'返回周报', back, 'quiet');
+    const confirm = button(card, 'Confirm', 239, 603+extra, 138, advance?'确认预约':'确认订货', () => {
+        if (modal.active && !shop.wholesaleQuote(cart,channel,toWarehouse,advance).error && !submit(cart,toWarehouse)) {
+            hint.string=phone?'预约失败，请返回电话检查供货协议':'协议不可用，请返回周报重新选择货源';
             hint.color=new Color().fromHEX(orange);
         }
     });
     function update() {
         rows.forEach(refresh => refresh());
-        const { order, retail, error } = shop.wholesaleQuote(cart,channel,toWarehouse);
+        const { order, retail, error } = shop.wholesaleQuote(cart,channel,toWarehouse,advance);
         destinations.forEach((btn,i)=>styleButton(btn,toWarehouse===!!i?'primary':'quiet'));
         const capacity = toWarehouse ? shop.warehouseType.capacity : shop.capacity;
         const free = toWarehouse ? shop.warehouseFree : capacity-shop.occupied;
         storage.string=(toWarehouse?'仓库可用 '+free:'后仓可放 '+free+' 件')+'    现金 '+money(shop.cash)+'    预留工资 '+money(shop.nextWage);
         total.string = order.units + ' 件    '+source+'合计 ' + money(order.total);
         save.string = '临时进货 ' + money(retail) + '    可省 ' + money(retail - order.total);
-        left.string = order.cashAfter < 0 ? '现金还差 ' + money(-order.cashAfter) : '到货后余额 ' + money(order.cashAfter);
+        left.string = order.cashAfter < 0 ? '现金还差 ' + money(-order.cashAfter) : (advance?'按当前现金预估余款 ':'到货后余额 ') + money(order.cashAfter);
         const used=order.lines.reduce((n,line)=>n+volume(line.sku)*line.count,0);
         space.string = toWarehouse ? '本单占用 '+used+'  ·  仓库'+(order.spaceAfter<0?'超容 '+(-order.spaceAfter):'剩余容量 '+order.spaceAfter)
             : order.spaceAfter<0 ? '超过后仓容量 '+(-order.spaceAfter)+' 件'
@@ -109,7 +110,7 @@ export function wholesaleForm(root: Node, shop: ShopState, back: () => void, sub
         space.color = new Color().fromHEX(order.spaceAfter<0 ? orange : green);
         hint.string = !toWarehouse && trade && free<Math.max(tradeMinimum,order.units)
             ? (order.spaceAfter<0?'':'起订还差 '+(tradeMinimum-free)+' 件空间，')+(shop.warehouse?'可改送城市仓库':'可在备货时租仓库')
-            : error || '周一开门前送至'+(toWarehouse?'城市仓库':'本店后仓')+'，周日可撤单';
+            : error || (advance?'第 '+shop.nextMonday+' 天送达，周日按实价和仓容核单':'周一开门前送至'+(toWarehouse?'城市仓库':'本店后仓')+'，周日可撤单');
         hint.color = new Color().fromHEX(error && order.units ? orange : ink);
         styleButton(confirm, error ? 'disabled' : 'accent');
     }
@@ -117,7 +118,7 @@ export function wholesaleForm(root: Node, shop: ShopState, back: () => void, sub
     return modal;
 }
 
-export function deliveryCard(root: Node, order: Purchase, proceed: () => void, cancel?: () => void, store = '', more = false) {
+export function deliveryCard(root: Node, order: Purchase, proceed: () => void, cancel?: () => void, store = '', more = false, shop?:ShopState) {
     const destination=order.toWarehouse?'城市仓库':'后仓';
     const { modal, card, box } = dayCard(root, 'Delivery', 474, store+(cancel?'已订货 · 周一送至':'周一到货 · 已存入')+destination);
     caption(card, 'Status', 163, 82, 300, 16, (order.channel==='trade'?'进出口贸易公司':'批发市场')+(cancel?' · 尚未扣款，开门前送达':' · 已扣款，请查看进货记录'), ink);
@@ -129,11 +130,11 @@ export function deliveryCard(root: Node, order: Purchase, proceed: () => void, c
         caption(card, 'Line' + i, 175, y, 98, 15, count + ' × ' + money(cost), ink);
         caption(card, 'Sum' + i, 269, y, 70, 16, money(cost * count));
     });
-    const retail = order.lines.reduce((n, line) => n + products[line.sku].cost * line.count, 0);
+    const retail = order.lines.reduce((n, line) => n + (shop?shop.purchaseCost(line.sku,shop.day-(cancel?0:1)):products[line.sku].cost) * line.count, 0);
     caption(card, 'Total', 163, 298, 300, 19, '共 ' + order.units + ' 件    合计 ' + money(order.total));
     caption(card, 'Saved', 163, 333, 290, 16, '比临时进货节省 ' + money(retail - order.total), orange);
     caption(card, 'Space', 163, 371, 300, 15, '到货后余额 ' + money(order.cashAfter) + (order.toWarehouse?'    剩余容量 '+order.spaceAfter:'    剩余 '+order.spaceAfter+' 件'), ink);
     if (cancel) button(card, 'Cancel', 80, 427, 124, '撤单', cancel, 'quiet');
-    button(card, 'Proceed', cancel ? 231 : 163, 427, cancel ? 160 : 286, cancel ? (store ? '返回两店总览' : '返回家中') : more ? '下一家到货单' : '返回家中', proceed);
+    button(card, 'Proceed', cancel ? 231 : 163, 427, cancel ? 160 : 286, cancel ? (store ? '返回门店总览' : '返回家中') : more ? '下一家到货单' : '返回家中', proceed);
     return modal;
 }

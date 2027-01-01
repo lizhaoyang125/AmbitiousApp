@@ -101,11 +101,11 @@ nav{flex-wrap:wrap;gap:10px 18px}
 #life td:nth-child(2){font-weight:bold;color:var(--orange)}
 #room{margin-top:24px}
 #room h3{flex-wrap:wrap}
-:is(#room,#daily,#school) .tour{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
-:is(#room,#daily,#school) .tour a{font-weight:bold;font-size:14px;color:var(--green);text-align:center;text-decoration:none}
-:is(#room,#daily,#school) .tour img{display:block;width:100%;height:auto;margin-bottom:6px;border-radius:6px}
-:is(#room,#daily,#school) .tour a:hover{color:#a44922}
-@media(max-width:760px){:is(#room,#daily,#school) .tour{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+:is(#room,#daily,#school,#enterprise) .tour{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}
+:is(#room,#daily,#school,#enterprise) .tour a{font-weight:bold;font-size:14px;color:var(--green);text-align:center;text-decoration:none}
+:is(#room,#daily,#school,#enterprise) .tour img{display:block;width:100%;height:auto;margin-bottom:6px;border-radius:6px}
+:is(#room,#daily,#school,#enterprise) .tour a:hover{color:#a44922}
+@media(max-width:760px){:is(#room,#daily,#school,#enterprise) .tour{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
 #home-demo select{font:inherit;color:var(--green);padding:5px 12px;background:white;border:1px solid #8ca58a;border-radius:6px;margin:14px 0}
 .home-output{padding:12px 15px;background:#e4efdc;border-radius:8px;font-size:14px}
 .home-output progress{width:100%;display:block;margin:9px 0}
@@ -135,6 +135,10 @@ nav{flex-wrap:wrap;gap:10px 18px}
 .banks strong{font-size:18px}.banks small{font-size:13px}.banks .water{display:block;text-align:center;margin:7px 0;padding:5px;background:#9ed9e0;border-block:3px solid #75b7c3;letter-spacing:.34em;color:#204e56;font:bold 12px/1.6 var(--mono)}
 .banks .industry{background:#58616a}
 @media(max-width:680px){#housing{padding:14px}.banks{padding:4px}.banks>div{gap:2px}.banks a,.banks .industry{padding:7px 1px;min-height:98px;border-width:1px;line-height:1.4}.banks small{font-size:11px}.banks strong{font-size:12px}.banks span{font-size:11px}.banks small em{display:block;font-style:normal}.banks>div:last-child{grid-template-columns:1fr 1.25fr 1fr}}
+#slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:12px;margin:12px 0}
+#slots label{display:grid;gap:5px;font-weight:bold;color:var(--green);font-size:14px}
+#slots select{font:inherit;padding:8px;color:var(--green);background:white;border:1px solid #8ca58a;border-radius:5px;width:100%}
+#slot-result{display:block;border-top:1px dashed #b9c9b4;padding-top:10px;color:var(--green);font-weight:bold}
 </style>
 </head>
 <body id="top">
@@ -171,12 +175,12 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <path fill="#88a578" d="M63 155h24v3H63zm29 0h9v3h-9zm105 5h26v3h-26zm31 0h6v3h-6z"/>
 </svg></figure>
 </div></div>
-<div class="strip"><div class="wrap"><div><small>当前阶段</small><strong>Web Mobile 竖屏包已验证</strong></div><div><small>当前试玩规模</small><strong>2 家店 / 4 种货 / 1 类顾客</strong></div><div><small>下一步</small><strong>手机实机试玩与引导检查</strong></div><div><small>开发环境</small><strong>Cocos Creator 3.8.8</strong></div></div></div>
+<div class="strip"><div class="wrap"><div><small>当前阶段</small><strong>Web Mobile 竖屏包已验证</strong></div><div><small>当前试玩规模</small><strong>最多 3 家店 / 4 种货 / 1 类顾客</strong></div><div><small>下一步</small><strong>手机实机试玩与引导检查</strong></div><div><small>开发环境</small><strong>Cocos Creator 3.8.8</strong></div></div></div>
 <div class="wrap">
 <section id="scope">
 <div class="idx">01　/　重做范围</div><h2>从早上开门到晚上对账</h2>
 <p class="intro">在 Cocos Creator 中预览 assets/Shop.scene，选择小满便利店。开门前可以<a class="secondary" href="#rack-change">逐架换货</a>。保留初始陈列，点「开门营业」，首位顾客会进店买可乐。取货时可乐从 6 瓶减到 5 瓶，到收银台付款后现金从 ¥1,000 增至 ¥1,005，毛利增加 ¥2。点货架看库存和价格，点收银台或小票看当日流水。</p>
-<p class="intro">四种商品各上架 6 件，后仓各存 12 件，共用 100 件仓容。顾客自动逐位进店。首日前四位各找一种商品，首位买可乐，之后三位的购买顺序随机。第五位起，每位独立随机选择商品，即使货架已空也会来找。06:00 在家起床，打车到店后备货，最早 08:00 开门。20:00 打烊后自动返程，点「睡觉」进入次日。用同一浏览器和预览地址重新打开，可以接着经营。</p>
+<p class="intro">便利店四种商品各上架 6 件，后仓各存 12 件，共用 100 件仓容。顾客自动逐位进店。首日前四位各找一种商品，首位买可乐，之后三位的购买顺序随机。第五位起，每位独立随机选择商品，即使货架已空也会来找。06:00 在家起床，打车到店后备货，最早 08:00 开门。20:00 打烊后自动返程，点「睡觉」进入次日。用同一浏览器和预览地址重新打开，可以接着经营。</p>
 <div class="columns">
 <article class="panel"><h3><span class="tag confirmed">已确认</span>全局沿用简约像素小店风格</h3>
 <p>深绿顶栏、奶油底、橙白雨棚、浅色木地板、木货架和像素人物。货架详情、当日流水和美术署名共用一套弹窗样式。</p>
@@ -187,13 +191,17 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <p>临时采购时，点「后仓 · 进货」，用加减键或「+6」组合采购，确认前核对总价、付款后余额和剩余仓位。临时进货立即入仓，不改变销售毛利。理货员当班时会给低库存商品补货。点货架主体，用加减键选数量并确认，或点「一键补满」。后仓不足时可以「全部上架」。补货只移动库存，不扣现金。</p>
 <p>没有理货员时，若货架空了、后仓有货，顾客会等 4 秒。打开面板或暂停时停止计时。后仓也空了，可从空货架进入进货面板，到货后点「去补货」手动上架。超时未补，顾客空手离店。漏单少赚的毛利单独估算，不冲减现金。<br><a class="secondary" href="shop-waiting.png" target="_blank" rel="noopener">顾客等待 ↗</a>　<a class="secondary" href="shop-restock.png" target="_blank" rel="noopener">补货面板 ↗</a>　<a class="secondary" href="shop-ledger.png" target="_blank" rel="noopener">漏单流水 ↗</a></p></article>
 </div>
+<div class="account" id="shop-balance"><strong>四种店开局怎么选？</strong>
+<p>便利店和综合超市的工作日基础客流都是 50 人，开局货架摆满，后仓每款另备 12 件。默认便利店新档日租 ¥60。服装店基础客流 14 人，每款共 8 件。数码店基础客流 8 人，每款共 3 件。后两类店会把商品分散摆在同类货架上。实际人数还会受商圈分流、周末、营销和新闻影响。原存档沿用原客流、库存与租约，另租铺位以挂牌价为准。</p>
+<p>开门前，右下角的「补架」会显示可从后仓搬出的总件数。点一次就能给所有货架补货，无需付款。打烊时，对照详细小票的「经营利润」与「现金变化」。售出开店时已有的商品也会收回货款，收回的成本不能算成利润。</p>
+<p><b>两周模拟</b>　每类店各跑 50 组，每波客流前尽量把每款库存补到至少 6 件，预留租金和返程车费，周日能支付时各订一箱。按经营利润减车费和生活费计算，首周平均结余依次为便利店 ¥145.9、服装店 ¥2,014、数码店 ¥5,034.8、综合超市 ¥727.1。数码店仍有明显收益优势。用 <code>node tools/ShopBalance.mjs</code> 对照旧版与新版。早期试玩截图和试算保留当时参数。</p></div>
 <div class="account" id="rack-change"><strong>开门前，每个货架都能单独换货</strong>
-<p>从第 1 天起，所有店面都能换货。点货架左上角的「换货」，从本店另外三种商品中选一种。面板会列出售价和后仓库存，选中后可核对退仓和上架数量。点货架主体仍可查看库存和补货。</p>
+<p>从第 1 天起，所有店面都能换货。点货架左下角的「换货」，从本店另外三种商品中选一种。面板会列出售价和后仓库存。选择商品后，左右对照当前陈列和换后效果，再核对退仓和上架数量。点货架主体仍可查看库存和补货。</p>
 <div class="rack-shots" role="group" aria-label="换货实机截图，点击查看大图">
-<a href="shop-prep.png" target="_blank" rel="noopener"><img src="shop-prep.png" width="366" height="794" alt="四个货架左上角各有换货按钮">选择货架 ↗</a>
-<a href="shop-change.png" target="_blank" rel="noopener"><img src="shop-change.png" width="366" height="794" alt="选中矿泉水，预计可乐退仓 6 件，矿泉水上架 6 件">核对数量 ↗</a>
-<a href="shop-double.png" target="_blank" rel="noopener"><img src="shop-double.png" width="366" height="794" alt="左侧两架各摆了 6 瓶矿泉水，薯片和面包保持原样">确认后自动上架 ↗</a>
-<a href="shop-blocked.png" target="_blank" rel="noopener"><img src="shop-blocked.png" width="366" height="794" alt="面包退仓 6 件，矿泉水无库存，后仓还差 2 个空位，确认按钮禁用">仓位不足 ↗</a>
+<a href="b05-wood.png" target="_blank" rel="noopener"><img src="b05-wood.png" loading="lazy" width="336" height="730" alt="便利店在库存标签左侧显示换货按钮">选择货架 ↗</a>
+<a href="b05-fold.png" target="_blank" rel="noopener"><img src="b05-fold.png" loading="lazy" width="336" height="730" alt="短袖挂衣架改为牛仔裤叠装台">服装店换货 ↗</a>
+<a href="b05-swap.png" target="_blank" rel="noopener"><img src="b05-swap.png" loading="lazy" width="336" height="730" alt="面包退仓 6 件，苹果上架 6 件">超市换货 ↗</a>
+<a href="b05-produce.png" target="_blank" rel="noopener"><img src="b05-produce.png" loading="lazy" width="336" height="730" alt="超市牛奶架和苹果筐并排陈列">对照两类货架 ↗</a>
 </div>
 <p><b>确认换货</b>　换货免费，只改变所选货架的商品，位置、等级和容量不变。同款商品共用架上库存，其他同款货架放不下的部分才退仓。新商品从后仓自动上架，最多补入这一架的容量。库存不足时有多少上多少，没货也可以先换，进货后再补架。</p>
 <p><b>后仓空间</b>　新货上架腾出的仓位可以直接用来接收旧货。比如后仓只剩 4 个空位，退回 6 件面包、上架 6 瓶水就能换货。如果没有水可上架，面板会提示还差 2 个空位，暂时无法确认。取消或仓位不足时，陈列和库存保持原样。</p>
@@ -232,7 +240,7 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <p><a class="secondary" href="shop-skip.png" target="_blank" rel="noopener">快进确认 ↗</a>　<a class="secondary" href="shop-prep.png" target="_blank" rel="noopener">开门前备货 ↗</a></p>
 </div>
 <div class="columns">
-<article class="panel"><h3>同一批 50 人，全程不补货</h3><p>初始 24 件全部卖完，漏了 26 单。收入 ¥114，已售成本 ¥66，毛利 ¥48。扣除日租后亏损 ¥32。当天没有进货，打烊现金仍有 ¥1,034。</p><p><a class="secondary" href="shop-no-restock.png" target="_blank" rel="noopener">查看小票 ↗</a></p></article>
+<article class="panel"><h3>早期版本 · 同一批 50 人，全程不补货</h3><p>初始 24 件全部卖完，漏了 26 单。收入 ¥114，已售成本 ¥66，毛利 ¥48。扣除日租后亏损 ¥32。当天没有进货，打烊现金仍有 ¥1,034。</p><p><a class="secondary" href="shop-no-restock.png" target="_blank" rel="noopener">查看小票 ↗</a></p></article>
 <article class="panel"><h3>架上不足 3 件时从后仓补满</h3><p>测试脚本模拟玩家在顾客离店后补货。相同需求下 50 单全部成交，收入 ¥247，已售成本 ¥144，毛利 ¥103。扣除日租后盈利 ¥23，打烊现金 ¥1,167。</p><p><a class="secondary" href="shop-settlement.png" target="_blank" rel="noopener">查看小票 ↗</a></p></article>
 </div>
 <div class="account"><strong>试一笔混合采购</strong>开局买 6 瓶可乐和 2 包薯片，实付 ¥26。现金从 ¥1,000 降至 ¥974，后仓从 48 件增至 56 件，还能放 44 件。之后卖出一瓶可乐，现金升至 ¥979，销售毛利为 ¥2。点后仓的「进货记录」可逐笔核对，取消或超出现金、仓容时整笔不入账。
@@ -241,12 +249,15 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <section id="design">
 <div class="idx">02　/　美术方案</div><h2><span style="display:inline-block">用现有像素素材搭店，</span><span style="display:inline-block">补齐现代商品</span></h2>
 <p class="intro">建议采用 2D 俯视偏正面的视角，以 16 × 16 像素为一格，按整数倍放大。店面用暖木色，操作区用深绿和奶油白。先让玩家一眼分清哪里能买东西、哪里能结账。</p>
-<div class="account" id="rack-styles"><strong>不同店面怎么陈列商品？　<a class="secondary" href="#rack-task">查看 P1 · B05 待办 ↓</a></strong>
-<p><b>便利店</b>　保留现有多层木货架、商品标签和库存数字。</p>
-<p><b>综合超市</b>　普通货架和蔬果架可同时出现。包装食品、日用品沿用便利店货架，苹果和蔬菜放在低矮的斜面分格筐里，售出后逐渐露出筐底。</p>
-<p><b>数码店</b>　手机、平板、相机和耳机摆进带玻璃面的展柜。用细金属边框、浅色衬板和少量高光表现玻璃，避免遮挡商品和数量。</p>
-<p><b>服装店</b>　建议短袖、连衣裙用挂衣架，牛仔裤、帽子用叠装展示台。</p>
-<p><b>换货联动建议</b>　换货预览显示新陈列样式，确认后仅更新选中货架。例如超市把面包换成苹果时，普通架切换为蔬果架，位置、占地、等级和容量不变。装修预览、营业画面和读档后的样式保持一致，空架也能辨认类型。</p>
+<div class="account" id="rack-styles"><strong>不同店面怎么陈列商品？　<a class="secondary" href="#rack-task">P1 · B05 已完成 ↓</a></strong>
+<p>点「看细节」可近看陈列。商品每卖出一件，货架上就少一件。空架保留原来的架型和商品名，显示「空架」，补货后按实际数量重新陈列。</p>
+<div class="rack-shots" role="group" aria-label="四种门店实机截图">
+<a href="b05-wood.png" target="_blank" rel="noopener"><img src="b05-wood.png" loading="lazy" width="336" height="730" alt="多层木架陈列饮料和食品">便利店 · 木货架 ↗</a>
+<a href="b05-fashion.png" target="_blank" rel="noopener"><img src="b05-fashion.png" loading="lazy" width="336" height="730" alt="挂衣架展示短袖和连衣裙，叠装台摆放牛仔裤和棒球帽">服装店 · 挂衣架和叠装台 ↗</a>
+<a href="b05-glass.png" target="_blank" rel="noopener"><img src="b05-glass.png" loading="lazy" width="336" height="730" alt="带玻璃反光和底座的数码展柜">数码店 · 玻璃展柜 ↗</a>
+<a href="b05-produce.png" target="_blank" rel="noopener"><img src="b05-produce.png" loading="lazy" width="336" height="730" alt="牛奶放在普通货架，苹果装入木筐">超市 · 普通货架和蔬果架 ↗</a>
+</div>
+<p><b>换货与装修。</b>架型由当前商品决定，无需重新购买设施。例如超市把面包换成苹果，所选普通货架就会变成分格蔬果架。位置、朝向、等级和容量保持不变。装修时可查看架型，旋转或升级后按可用空间重新排布商品。</p>
 </div>
 <div class="art-tabs" role="group" aria-label="选择素材类别"><button type="button" aria-controls="inside" aria-pressed="true" data-art="inside">店内</button><button type="button" aria-controls="people" aria-pressed="false" data-art="people">人物</button><button type="button" aria-controls="outside" aria-pressed="false" data-art="outside">街景</button><button type="button" aria-controls="controls" aria-pressed="false" data-art="controls">界面</button><button type="button" aria-controls="faces" aria-pressed="false" data-art="faces">头像</button></div>
 <article class="art-view" id="inside" aria-labelledby="art-inside">
@@ -337,11 +348,11 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <p class="intro">企业管理升到 2 级后（不上课时为第 8 天），开门前从「地图」进入「人才市场」，也可从「管理」前往市场聘用店长。店长每天收 ¥16，接替兼职理货员。开分店前可解除托管，开店后首店持续托管。</p>
 <div class="account"><strong>开分店要准备多少钱？</strong>
 <p>扣过工资后，首店至少要有 ¥528。拨出 ¥448 后留足 ¥80 租金。拨款中有 ¥100 开店费、¥198 首批库存和 ¥150 分店现金。分店四种货各 18 件，货架上各 6 件，后仓各 12 件。</p>
-<p>两店共用营业时间，各自接待顾客，现金、库存、员工、进货和小票分开记录。店长会自动上架。顾客想买的在架商品总库存不足 3 件时，店长预留租金，按剩余现金和仓位一次最多进 6 件。分店可单独安排理货员，进货由玩家决定。</p>
+<p>各店共用营业时间，各自接待顾客，现金、库存、员工、进货和小票分开记录。店长会自动上架。顾客想买的在架商品总库存不足 3 件时，店长预留租金，按剩余现金和仓位一次最多进 6 件。分店可单独安排理货员，进货由玩家决定。</p>
 <p><a href="shop-chain-manager.png" target="_blank" rel="noopener">店长托管 ↗</a>　<a href="shop-chain-funding.png" target="_blank" rel="noopener">开店拨款 ↗</a></p></div>
 <div class="account"><strong>切店和打烊怎么对账？</strong>
-<p>营业中点「门店」切换。当前顾客会先结账，空架记漏单。打烊总览按店列出现金、库存货值、成交、漏单、收入和支出。合计现金包含转到分店的 ¥150，开店净支出为 ¥298。经营利润按销售毛利减去两店的租金和工资计算。</p>
-<p>周日打烊后分别点两家店的小票，在各自的周报上订货。从总览返回家中，点「睡觉」后进入周一，两店各自扣款并收货。分店首周只统计实际开业的天数。</p>
+<p>营业中从「地图」进入「管理」，选择其他门店。当前顾客会先结账，空架记漏单。打烊总览按店列出现金、库存货值、成交、漏单、收入和支出。合计现金包含转到分店的 ¥150，开店净支出为 ¥298。经营利润按销售毛利减去各店的租金、工资和广告费计算。</p>
+<p>周日打烊后分别点各店的小票，在各自的周报上订货。从总览返回家中，点「睡觉」后进入周一，各店独立扣款并收货。分店首周只统计实际开业的天数。</p>
 <p><a href="shop-chain-close.png" target="_blank" rel="noopener">双店打烊总览 ↗</a>　<a href="shop-chain-first.png" target="_blank" rel="noopener">首店小票 ↗</a>　<a href="shop-chain-second.png" target="_blank" rel="noopener">分店小票 ↗</a>　<a href="shop-chain-ordered.png" target="_blank" rel="noopener">两店周日订货 ↗</a></p></div>
 </section>
 <section id="choice"><div class="idx">04　/　补货试算</div><h2>午高峰，只来得及补一架</h2>
@@ -355,7 +366,7 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <div class="bar">成交 / 漏单<b id="sold">6 单 / 3 单</b></div><div class="bar">补货架剩余<b id="remain">0 瓶</b></div><div class="bar">销售收入<b class="money" id="revenue">¥12</b></div><div class="bar">已售商品成本<b class="money" id="cost">¥6</b></div><div class="bar">本轮毛利<b class="money gain" id="gross">¥6</b></div></div>
 </div>
 <div class="account"><strong>旧版的租金为什么需要重算？</strong>按旧评审的 70 件开局货估算，全部售出收入 ¥330，减掉进价 ¥196，毛利只有 ¥134。再扣日租 ¥250，仍亏 <b class="money loss">¥116</b>。若试用日租 ¥80，在同样条件下可剩 <b class="money gain">¥54</b>。这只是售罄上限。当前版本的实际收益见上方三天经营测试。</div>
-<p class="stamp">建议按以下方式记账。进货时扣现金、增库存。卖出时收现金，只将已卖出的商品计入销售成本。日利润等于销售毛利减租金、工资等当日费用，未售库存留到明天。</p>
+<p class="stamp">建议按以下方式记账。进货时扣现金、增库存。卖出时收现金，只将已卖出的商品计入销售成本。日利润等于销售毛利减租金、工资、广告费等当日费用，未售库存留到明天。</p>
 </section>
 <section id="release">
 <div class="idx">A01　/　Web Mobile 竖屏构建</div>
@@ -384,9 +395,9 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <label class="task"><input type="checkbox" value="A06" aria-label="A06 推进时间并生成日结"><span class="num">A06</span><strong>推进时间并生成日结</strong><span class="detail">支持暂停和跳至下一波。闭店前处理完在店顾客，按商品列销量、漏单、收入、成本、租金与利润，跨日不重复扣租。</span></label>
 <label class="task"><input type="checkbox" value="A07" aria-label="A07 保存并恢复新档"><span class="num">A07</span><strong>保存并恢复新档</strong><span class="detail">交易或结算完成后保存。重新打开能恢复日期、现金、货架、后仓和流水。次日开门只清当日统计，历史小票可查。</span></label>
 </div>
-<div data-group="P1"><h3><span>P1　货架陈列与前三天的经营选择</span><small>0 / 5</small></h3>
+<div data-group="P1"><h3><span>P1　货架陈列与前三天的经营选择</span><small>5 / 5</small></h3>
 <label class="task"><input type="checkbox" value="B01" aria-label="B01 逐架换货与次日需求预告"><span class="num">B01</span><strong>逐架换货与次日需求预告</strong><span class="detail">开门前每架可独立换货，预览退仓和上架数量，仓位不足时提示缺口。确认后自动上架并保存，营业时隐藏按钮。打烊小票预告校运会。</span></label>
-<label class="task" id="rack-task"><input type="checkbox" value="B05" aria-label="B05 按店型和商品区分货架"><span class="num">B05</span><strong>按店型和商品区分货架</strong><span class="detail">便利店沿用现有货架，超市混用普通架和蔬果架，数码店使用玻璃展柜，服装店使用挂衣架和叠装台。检查换货、补货、装修及读档后的显示。</span></label>
+<label class="task" id="rack-task"><input type="checkbox" value="B05" aria-label="B05 按店型和商品区分货架"><span class="num">B05</span><strong>按店型和商品区分货架</strong><span class="detail">便利店使用木货架，超市混用普通货架和蔬果架，数码店使用玻璃展柜，服装店使用挂衣架和叠装台。换货时可对照新旧陈列。</span></label>
 <label class="task"><input type="checkbox" value="B02" aria-label="B02 对照两种经营方案"><span class="num">B02</span><strong>对照两种经营方案</strong><span class="detail">固定同一批客流，对比保留可乐架和改摆矿泉水的销量、漏单和毛利。小票能解释少卖了什么、少赚了多少。</span></label>
 <label class="task"><input type="checkbox" value="B03" aria-label="B03 让第一笔投资生效"><span class="num">B03</span><strong>让第一笔投资生效</strong><span class="detail">提供扩容与兼职理货二选一，分别验证容量和自动补货，记录费用并在读档后保留效果。</span></label>
 <label class="task"><input type="checkbox" value="B04" aria-label="B04 完成连续三天试玩"><span class="num">B04</span><strong>完成连续三天试玩</strong><span class="detail">测试保守备货、积极补货及完全不补货三种做法。记录每日现金和利润，确认正常经营可负担一次升级。</span></label>
@@ -407,34 +418,36 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <label class="task"><input type="checkbox" value="D08" aria-label="D08 城市分区与区域资料"><span class="num">D08</span><strong>城市分区与区域资料</strong><span class="detail">河道和林荫路划分七区。点击街区查看人口、人流、消费能力和租金水平，支持跨区比较、地图定位和店面归属显示。</span></label>
 <label class="task"><input type="checkbox" value="D09" aria-label="D09 同行门店与空铺租赁"><span class="num">D09</span><strong>同行门店与空铺租赁</strong><span class="detail">七区共 11 家同行和 7 间空铺。比较日租、街道人流和面积，切换店型查看同区同类店数量。签约后独立存档，打烊时扣租。</span></label>
 </div>
-<div data-group="P4"><h3><span>P4　住宅与日常生活</span><small>6 / 8</small></h3>
+<div data-group="P4"><h3><span>P4　住宅与日常生活</span><small>8 / 8</small></h3>
 <label class="task" id="room-task"><input type="checkbox" value="E01" aria-label="E01 住宅租买与搬家"><span class="num">E01</span><strong>住宅租买与搬家</strong><span class="detail">可从找房页进入家中。购买前检查面积和现金，搬家保留摆放，超出面积的家具自动寄存。</span></label>
-<label class="task"><input type="checkbox" value="E02" aria-label="E02 电脑桌与电话"><span class="num">E02</span><strong>电脑桌与电话</strong><span class="detail">电脑可看两店库存、调拨和调度车队，电话可签供货协议。待加入在家下单和电话预约。</span></label>
-<label class="task"><input type="checkbox" value="E03" aria-label="E03 电视新闻"><span class="num">E03</span><strong>电视新闻</strong><span class="detail">已接入校运会和周末需求预告。待加入节庆活动与商品涨价新闻。</span></label>
+<label class="task"><input type="checkbox" value="E02" aria-label="E02 电脑桌与电话"><span class="num">E02</span><strong>电脑桌与电话</strong><span class="detail">电脑可即时进货、查看库存、调拨和调度车队。电话可签供货协议、预约周一配送或撤单。</span></label>
+<label class="task"><input type="checkbox" value="E03" aria-label="E03 电视新闻"><span class="num">E03</span><strong>电视新闻</strong><span class="detail">每周一醒来前，电视播报一条市场新闻。普通事件持续 7 天，重大事件持续 14 天。电视和日历可回看。</span></label>
 <label class="task"><input type="checkbox" value="E04" aria-label="E04 家具与舒适度"><span class="num">E04</span><strong>家具与舒适度</strong><span class="detail">8 件家具可购买、换位和寄存。书柜和舒适度提高人力资源经验，冰箱减免生活费。</span></label>
 <label class="task" id="taxi-task"><input type="checkbox" value="E05" aria-label="E05 打车出行"><span class="num">E05</span><strong>打车出行</strong><span class="detail">换地点每趟 30 分钟、¥10。浏览地图、查看详情和原地操作免费，营业中乘车时门店继续经营。</span></label>
 <label class="task" id="daily-task"><input type="checkbox" value="E06" aria-label="E06 作息与日历"><span class="num">E06</span><strong>作息与日历</strong><span class="detail">06:00 在家醒来，20:00 自动返程，睡觉才过夜。日历按四周展示费用、到货、配送与电视预告。</span></label>
 <label class="task"><input type="checkbox" value="E07" aria-label="E07 生活费与统一余额"><span class="num">E07</span><strong>生活费与统一余额</strong><span class="detail">首店与个人共用余额。打烊扣一次生活费，日报和周报列出居家支出。</span></label>
 <label class="task" id="motors-task"><input type="checkbox" value="E08" aria-label="E08 汽车销售中心与住宅车库"><span class="num">E08</span><strong>汽车销售中心与住宅车库</strong><span class="detail">车行出售 4 款私家车与 3 款配送车。住宅车库可选座驾和换入寄存车辆，自驾每趟 30 分钟，免车费。</span></label>
 </div>
-<div data-group="P5"><h3><span>P5　培训与金融</span><small>1 / 4</small></h3>
+<div data-group="P5"><h3><span>P5　培训与金融</span><small>4 / 4</small></h3>
 <label class="task" id="school-task"><input type="checkbox" value="F01" aria-label="F01 培训学校"><span class="num">F01</span><strong>培训学校</strong><span class="detail">地图到校上课，六门技能影响开店、招聘、进价、客流、配送和贸易起订量。住宅与家具加快学习，日历记录课程与学费。</span></label>
-<label class="task"><input type="checkbox" value="F02" aria-label="F02 企业与员工上限"><span class="num">F02</span><strong>企业与员工上限</strong><span class="detail">已有两店和员工名额限制。待扩展企业上限，让门店和工厂共用名额，并在开办前显示剩余数量。</span></label>
-<label class="task"><input type="checkbox" value="F03" aria-label="F03 银行与个人信用"><span class="num">F03</span><strong>银行与个人信用</strong><span class="detail">贷款、房产抵押、还款和逾期影响信用。</span></label>
-<label class="task"><input type="checkbox" value="F04" aria-label="F04 资产统计面板"><span class="num">F04</span><strong>资产统计面板</strong><span class="detail">汇总现金、存货、房产、车辆和其他资产，减负债计算净资产。</span></label>
+<label class="task" id="enterprise-task"><input type="checkbox" value="F02" aria-label="F02 企业与员工上限"><span class="num">F02</span><strong>企业与员工上限</strong><span class="detail">企业管理最多支持三家店，所有门店和车队共用员工名额。确认前显示余量、拨款和客流变化。工厂与门店共用企业名额。</span></label>
+<label class="task" id="bank-task"><input type="checkbox" value="F03" aria-label="F03 银行与个人信用"><span class="num">F03</span><strong>银行与个人信用</strong><span class="detail">起床后可办信用贷或住宅抵押贷。逾期半价卖房，无房仍逾期则游戏结束。</span></label>
+<label class="task" id="assets-task"><input type="checkbox" value="F04" aria-label="F04 资产统计面板"><span class="num">F04</span><strong>资产统计面板</strong><span class="detail">点家中或门店的现金查看总资产和净资产，点分类查看明细、抵押状态和贷款余额。</span></label>
 </div>
-<div data-group="P6" id="factory"><h3><span>P6　工厂与自产自销</span><small>0 / 5</small></h3>
-<label class="task"><input type="checkbox" value="F05" aria-label="F05 工厂选址与开办"><span class="num">F05</span><strong>工厂选址与开办</strong><span class="detail">后期在城市地图上选择厂房。每座工厂和每家商店各占 1 个企业管理名额，确认前显示剩余名额与开办费用。</span></label>
-<label class="task"><input type="checkbox" value="F06" aria-label="F06 采购原料与核对配方"><span class="num">F06</span><strong>采购原料与核对配方</strong><span class="detail">选定商品和批量，列出所需原料、现有数量和缺口。原料不足时可补购或减少批量。</span></label>
+<div data-group="P6" id="factory"><h3><span>P6　工厂与自产自销</span><small>2 / 5</small></h3>
+<label class="task" id="factory-task"><input type="checkbox" value="F05" aria-label="F05 工厂选址与开办"><span class="num">F05</span><strong>工厂选址与开办</strong><span class="detail">在城市地图点「厂房」或工业区建筑选址，开办后计入资产。每座工厂和每家商店各占 1 个企业管理名额，确认前显示剩余名额与开办费用。</span></label>
+<label class="task" id="recipe-task"><input type="checkbox" value="F06" aria-label="F06 采购原料与核对配方"><span class="num">F06</span><strong>采购原料与核对配方</strong><span class="detail">在工厂选商品和批数，核对需求、现有量与缺口。可按库存减少批量，或由批发市场直送缺料。</span></label>
 <label class="task"><input type="checkbox" value="F07" aria-label="F07 安排生产批次"><span class="num">F07</span><strong>安排生产批次</strong><span class="detail">根据门店销量、库存和在途数量建议产量。确认前显示预计完工时间和成品所需仓容，避免重复排产。</span></label>
 <label class="task"><input type="checkbox" value="F08" aria-label="F08 成品入仓与门店配送"><span class="num">F08</span><strong>成品入仓与门店配送</strong><span class="detail">完工后按批次入仓，沿用车队路线给自营门店送货。库存不足时可外购补缺，快进或读档不重复入库。</span></label>
 <label class="task"><input type="checkbox" value="F09" aria-label="F09 核算自产与外购成本"><span class="num">F09</span><strong>核算自产与外购成本</strong><span class="detail">对比同一商品自产和外购的到店成本，列出每月需要卖多少件才能覆盖工厂固定支出。内部调拨不计收入，顾客付款才记销售。</span></label>
 </div>
-<div data-group="P7"><h3><span>P7　后期可选扩展</span><small>0 / 1</small></h3>
+<div data-group="P7"><h3><span>P7　后期可选扩展</span><small>3 / 3</small></h3>
 <label class="task" id="acquisition-task"><input type="checkbox" value="G01" aria-label="G01 收购同行与关店"><span class="num">G01</span><strong>收购同行与关店</strong><span class="detail">向同行高价求购，原店主同意后才能成交。收购后可继续经营或关店，比较两种方案对同区自营店客流、利润率和回本时间的影响。</span></label>
+<label class="task" id="advertising-task"><input type="checkbox" value="G02" aria-label="G02 广告营销"><span class="num">G02</span><strong>广告营销</strong><span class="detail">在城市地图找到广告公司，为指定门店选择渠道、每日预算和天数，预览知名度和客流变化。</span></label>
+<label class="task" id="promotion-task"><input type="checkbox" value="G03" aria-label="G03 门店促销"><span class="num">G03</span><strong>门店促销</strong><span class="detail">在地图选定门店、商品、折扣和活动天数，按活动价结账，到期自动恢复原价。</span></label>
 </div>
 <p id="empty" hidden>所选范围的任务已全部勾选。</p></div>
-<p class="footnote" id="saveNote">DONE 表示已完成，TO DO 表示待开发。本版默认完成 30 项，含培训学校。手动调整只保存在当前浏览器，不会修改项目文件或自动读取开发进度。</p>
+<p class="footnote" id="saveNote">DONE 表示已完成，TO DO 表示待开发。本版默认完成 41 项，含四种门店的专属陈列。手动调整只保存在当前浏览器，不会修改项目文件或自动读取开发进度。</p>
 </section>
 <section id="logistics" aria-labelledby="logistics-title">
 <div class="idx">06　/　城市地图与配送规划</div>
@@ -447,7 +460,7 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <h3><span class="status done">DONE</span>找铺位与看同行</h3>
 <p>点「找铺位」比较七区的空铺，进店后从地图点「找铺」也能查看。每区各有一间，面积 20 至 100 ㎡，日租 38 至 148 元。点一行定位到街道，再选便利店、服装店、数码店或综合超市，查看同区同类的同行、自营店数量和首日预计进店人数。</p>
 <p>确认租用后店型固定。每个铺位单独存档，启动金 1,000 元，不从其他店铺扣款。每日打烊按合同扣租。点绿色店面或从「读取存档」进入「租赁门店」继续经营。</p>
-<p class="stamp">11 家同行可查看店型、商品和铺面资料，不能接管。铺位数据为暂定值。同行和自营店一起参与 <a href="#competition">同区客流分配</a>。</p>
+<p class="stamp">初始有 11 家同行。点紫色「同行」，或从「找铺 → 同行收购」选择门店报价。铺位数据为暂定值。同行和自营店一起参与 <a href="#competition">同区客流分配</a>。</p>
 <p><a class="secondary" href="city-leases.png" target="_blank" rel="noopener">铺位一览 ↗</a>　<a class="secondary" href="city-vacant.png" target="_blank" rel="noopener">选店签约 ↗</a>　<a class="secondary" href="city-rival.png" target="_blank" rel="noopener">同行详情 ↗</a></p>
 </article>
 <article class="panel" id="city-districts" style="margin-top:16px">
@@ -463,7 +476,7 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <tr><th scope="row"><a href="city-zone-5.png" target="_blank" rel="noopener">商业中心 ↗</a></th><td>9,600</td><td>极高</td><td>高</td><td>高</td></tr>
 <tr><th scope="row"><a href="city-zone-6.png" target="_blank" rel="noopener">港口区 ↗</a></th><td>5,100</td><td>较低</td><td>中等</td><td>较低</td></tr>
 </tbody></table>
-<p class="stamp">人口为游戏暂定值，区域指标仅供查看。租赁门店按具体铺位确定日租和基础客流。工业区与港口区的厂房、码头属于街景。</p></article>
+<p class="stamp">人口为游戏暂定值，区域指标仅供查看。租赁门店按具体铺位确定日租和基础客流。工业区有三处可选厂址，港口区的码头属于街景。</p></article>
 <article class="account" id="competition">
 <h3><span class="status done">DONE</span>同一商圈还能开几家店？　<a class="secondary" href="#competition-task">P3 · D07 ↑</a></h3>
 <p><b>老城区的第三家便利店。</b>这里的便利店基础需求是每个工作日 100 人。已有一家同行和一家自营店时，原店每天预计进店 50 人。在石桥街再开一家便利店，原店约 33 人。新店计入老旧小区 6% 的加成，预计约 35 人。改开服装店，原便利店仍是 50 人。</p>
@@ -483,10 +496,21 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <p><a class="secondary" href="city-vacant.png" target="_blank" rel="noopener">签约前对比 ↗</a>　<a class="secondary" href="city-competition.png" target="_blank" rel="noopener">原店客流 ↗</a>　<a class="secondary" href="city-receipt.png" target="_blank" rel="noopener">当日结算 ↗</a>　<a class="secondary" href="city-resume.png" target="_blank" rel="noopener">歇业与复业 ↗</a></p>
 </article>
 <article class="account" id="acquisition">
-<h3><span class="status">TO DO</span>收购同行后，要不要关店？　<a class="secondary" href="#acquisition-task">P7 · G01 后期扩展 ↑</a></h3>
-<p><b>先征得店主同意。</b>在地图上点同行门店，向店主提出收购报价。报价需要明显高于门店估值，店主仍可拒绝。只有双方同意才扣款并转让门店。具体溢价幅度留到后期平衡测试。</p>
-<p><b>保留门店或关店。</b>继续经营时，门店转为自营，仍参与同区同类店的客流分配。关店后按 <a href="#competition">D07 竞争规则</a>重新分配客流，已开门的店次日生效。比如老城区有三家同等条件的便利店，收购并关闭一家后，其余两家各自的工作日预计进店人数从 33 人回升到 50 人。</p>
-<p><b>比较两种方案。</b>出价前预览原有自营店的客流和营业利润率，以及各方案的合计日利润和预计回本时间。客流增加后，如果备货充足、销量上升，租金等固定成本占营收的比例就会下降，利润率有机会提高。若新增利润无法覆盖收购支出，标明回本风险。</p>
+<h3><span class="status done">DONE</span>收购同行后，要不要关店？　<a class="secondary" href="#acquisition-task">P7 · G01 后期扩展 ↑</a></h3>
+<p><b>先征得店主同意。</b>在城市地图点击紫色「同行」，选择同类门店存档。首批库存、周转金、租金和街道人流影响估值。用加减按钮调整报价，店主按街道人流要求不同溢价。被拒后可以加价，店主同意后仍可放弃。只有点「确认收购」才从首店扣款，收购款计入当天投资。</p>
+<p><b>保留门店或关店。</b>开门前，首店已有店长且企业名额足够时，可转为自营分店。保留原址、面积和日租，收购价包含首批库存和 ¥150 周转金，不重复拨款。点「稍后决定」可从地图上的「待定」标记继续办理，期间仍参与分流。选择永久关店需再次确认，无法撤销，收购款不退。关店后按 <a href="#competition">D07 竞争规则</a>重新分配客流，已开门的店次日生效。比如老城区有三家同等条件的便利店，收购并关闭一家后，其余两家各自的工作日预计进店人数从 33 人回升到 50 人。</p>
+<p><b>比较两种方案。</b>出价前预览原有自营店的客流和营业利润率，以及各方案的合计日利润和预计回本时间。预测范围限本企业在目标区的同类店，假设库存充足、每位顾客平均买一件商品，按各品类均价与平均进价估算，扣除门店租金与工资。回本时间按收购款除以相对当前增加的日利润估算。若新增利润无法覆盖收购支出，标明回本风险。</p>
+</article>
+<article class="account" id="advertising">
+<h3><span class="status done">DONE</span>门店广告怎么投？　<a class="secondary" href="#advertising-task">P7 · G02 ↑</a></h3>
+<p>点击城市地图上的「广告」或小满广告公司，选定门店。街头传单最能吸引即时客流，户外大牌提升知名度最快，本地推送兼顾两者。每日预算有 ¥5、¥10、¥20、¥40、¥80 五档，投放 1 至 30 天。</p>
+<p>确认前可查看预计进店人数和付款后余额。开门前投放当天生效，营业中预约次日开始。每店同时只能有一份计划。选中的门店一次付清，计入付款当天的经营支出。例如每天 ¥20 投放 4 天，共付 ¥80。</p>
+<p>投放期间每天提高知名度，最高 100 点。结束后即时引流消失，知名度每天回落 3 点，每满 3 点仍提供 1% 客流加成。日历用紫色方块标记广告投放日。</p>
+</article>
+<article class="account" id="promotion">
+<h3><span class="status done">DONE</span>如何安排门店促销？　<a class="secondary" href="#promotion-task">P7 · G03 ↑</a></h3>
+<p>点击地图顶部「促销」，选择门店和商品，设定五折至九折、1 至 30 天。确认前检查货架、后仓、下一件毛利和预计客流。开门前安排当天生效，营业中安排次日生效。每店同时只能安排一项促销，确认后持续到期，可与广告同时进行。</p>
+<p>每多让利一成，门店客流加成增加 5 个百分点，普通顾客改选促销商品的概率增加 10 个百分点。缺货时仍会漏单。比如薯片原价 ¥7，九折售价 ¥6.3。第 8 天开始做 4 天活动，第 12 天自动恢复原价。日历用橙色方块标记促销日，打烊小票保留折扣和实收收入。</p>
 </article>
 <article id="suppliers" style="margin-top:24px">
 <h3><span class="status done">DONE</span>地图货源与店内订货　<a class="secondary" href="#supply-task">P3 · D02 ↑</a></h3>
@@ -511,8 +535,8 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <tr><th scope="row">大仓库</th><td>40 组 / 6 个</td><td>2,000</td><td>¥60</td><td>¥3,000 / ¥10</td></tr>
 </tbody></table>
 <p class="stamp">费用为试算值。租金或维护费由首店每日打烊时支付。买价签约时一次扣除，列入投资支出。退租前须将车辆移出车位、清空库存并处理待收订单。已购买的仓库暂不支持转售或换仓。</p>
-<p><b>按体积预留。</b>门店后仓按件数计算，城市仓库只显示数量和容量。可乐、矿泉水每件占 1，薯片、面包每件占 2，洗衣液每件占 5。两店下单时共用可用容量，确认后预留，撤单后释放。周一开门前由下单门店付款，货物一次性入库。</p>
-<p><b>分批调拨。</b>选择首店或分店，再选商品、方向和数量。可以从城市仓库向门店后仓调货，也可以把后仓余货送回仓库。调拨不扣货款，保留原批次成本。库存价值在首店周报中汇总，避免两店重复统计。</p>
+<p><b>按体积预留。</b>门店后仓按件数计算，城市仓库只显示数量和容量。可乐、矿泉水每件占 1，薯片、面包每件占 2，洗衣液每件占 5。各店下单时共用可用容量，确认后预留，撤单后释放。周一开门前由下单门店付款，货物一次性入库。</p>
+<p><b>分批调拨。</b>选择目标门店，再选商品、方向和数量。可以从城市仓库向门店后仓调货，也可以把后仓余货送回仓库。调拨不扣货款，保留原批次成本。库存价值在首店周报中汇总，避免各店重复统计。</p>
 <p><b>实机验证。</b>门店后仓已有 48 件，新订单共 105 件，直送会超出 53 件。改送小仓库后，30 件可乐、25 件薯片、25 件矿泉水和 25 件面包共占 155 容量。周一支付 ¥174，再调拨 30 件可乐给门店，后仓变为 78 件，仓库已用容量降到 125。</p>
 <p><a class="secondary" href="city-warehouse-rent.png" target="_blank" rel="noopener">租仓报价 ↗</a>　<a class="secondary" href="city-warehouse-buy.png" target="_blank" rel="noopener">购仓报价 ↗</a>　<a class="secondary" href="city-warehouse-receipt.png" target="_blank" rel="noopener">日结费用 ↗</a></p>
 <p><a class="secondary" href="city-warehouse-order.png" target="_blank" rel="noopener">选择收货点 ↗</a>　<a class="secondary" href="city-warehouse-stock.png" target="_blank" rel="noopener">到货库存 ↗</a>　<a class="secondary" href="city-warehouse-transfer.png" target="_blank" rel="noopener">调拨后库存 ↗</a></p>
@@ -529,7 +553,7 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <p><b>每辆车单独聘用司机。</b>买车后选择每日发车时间和门店顺序，点「保存计划，去人才市场聘司机」，核对车辆、路线和工资后确认聘用。司机日薪 ¥12，由首店每天预扣，未出车也计薪。只保存路线会让车辆待命，聘用司机后才会自动发车。司机只负责配送，不参与门店理货。</p>
 <p><b>解聘和换仓。</b>开门前可解聘司机，当天预扣工资退回。车和配送计划仍然保留。点「移出车位」可将无人驾驶的车辆转为闲置，腾出车位。换仓后再选同一车型，优先免费调入闲置车，重新安排路线和司机。暂不支持卖车。</p>
 <p class="stamp">旧存档的在途货物会继续送达，原有小票保持不变。旧租约结束后不再续费，也不会自动扣款购车。</p>
-<p><b>按缺口补货。</b>点「目标库存」，分别给首店和分店设置每种商品的目标，默认 24 件，可调至 0～100 件。设为 0 即停送。发车时先减去架上、后仓和在途的数量，再按配送顺序和商品列表装货。同时发车时，车位编号小的优先。</p>
+<p><b>按缺口补货。</b>点「目标库存」，分别给各店设置每种商品的目标，默认 24 件，可调至 0～100 件。设为 0 即停送。发车时先减去架上、后仓和在途的数量，再按配送顺序和商品列表装货。同时发车时，车位编号小的优先。</p>
 <p><b>按工时跑多趟。</b>每天 07:00～19:00 可选，每次调整半小时。点「开门营业」时先结算 08:00 前的调度。当前每个存档有首店和至多一家分店，可以只送一家，也可指定先后顺序。车型没有固定的送店数限制。</p>
 <p>每趟装车 5 分钟，按地图距离计算行车时间。每站卸货 5 分钟，每 50 容量再加 1 分钟，不足 50 按 50 算。载量不足时可以返仓再跑，含返程最多 8 小时，最晚 20:00 返仓。时间不够就跳过该站。</p>
 <p><b>营业中查配送记录。</b>点车辆看各站的商品、数量、到达时刻和未送原因。装车时扣仓库现货，并预留门店后仓空间。到货保留原批次成本，货款只在采购时记一次。首店小票单列购车支出、司机工资和车队送达件数。购车款只影响现金和投资，司机工资计入每日经营成本。</p>
@@ -562,7 +586,7 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <p><a class="secondary" href="city-talent-map.png" target="_blank" rel="noopener">地图位置 ↗</a>　<a class="secondary" href="city-talent-staff.png" target="_blank" rel="noopener">门店岗位 ↗</a>　<a class="secondary" href="city-talent-hire.png" target="_blank" rel="noopener">分店聘用 ↗</a>　<a class="secondary" href="city-talent-manager.png" target="_blank" rel="noopener">店长接替 ↗</a></p>
 <p><a class="secondary" href="city-talent-drivers.png" target="_blank" rel="noopener">司机岗位 ↗</a>　<a class="secondary" href="city-talent-driver.png" target="_blank" rel="noopener">指定车辆 ↗</a>　<a class="secondary" href="city-talent-full.png" target="_blank" rel="noopener">名额用满 ↗</a></p>
 </article>
-<p class="stamp"><b>城市设施</b>　去人才市场招聘店员、店长和司机，去培训学校学技能。住宅可直接点地图办理租买。家具商城在家中，汽车销售中心在商业中心南侧。银行提供贷款与抵押业务，政务中心办理企业登记，广告公司负责门店宣传。工厂在后期开放。</p>
+<p class="stamp"><b>城市设施</b>　去人才市场招聘店员、店长和司机，去培训学校学技能。住宅可直接点地图办理租买。家具商城在家中，汽车销售中心在商业中心南侧。银行提供贷款与抵押业务，政务中心办理企业登记，广告公司负责门店宣传。工业区可开办工厂。</p>
 <article class="panel"><h3><span class="status">TO DO</span>后续物流扩展</h3>
 <p>多店合并订货、分批到货和大型车街道限行尚未开放。</p>
 <p class="stamp">后续门店增加时，再按每日 8 小时验证运力。原试算参考为面包车 3～5 家、中型车 5～10 家、大型车 10～20 家。实际以路线、装卸和返程时间为准。</p></article>
@@ -570,13 +594,13 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <section id="life" aria-labelledby="life-title">
 <div class="idx">07　/　住宅与成长</div>
 <h2 id="life-title">搬进新家，腾出学习和经营的空间</h2>
-<p class="intro">六个城区各有一档可入住的住宅。工业区留给后续的工厂。住宅、书柜和舒适度共同影响上课和用工经验。每天在家起床和睡觉，住进高档公寓后可使用住宅车库。</p>
+<p class="intro">六个城区各有一档可入住的住宅。工业区设有三处厂房。住宅、书柜和舒适度共同影响上课和用工经验。每天在家起床和睡觉，住进高档公寓后可使用住宅车库。</p>
 <article class="panel" id="housing" style="margin-top:22px">
 <h3><span class="status done">DONE</span>六区住宅与选址　<a class="secondary" href="#housing-task">P3 · D06 ↑</a></h3>
 <p>在城市地图点「找房」，或者点带名字的住宅。下图按实际方位排列，每格列出成长速度、日租和买价。点击住宅查看游戏截图。</p>
 <div class="banks" aria-label="小满市住宅分布"><div><a href="city-home-0.png" target="_blank" rel="noopener" style="--zone:#79523c"><small>贫民区</small><strong>贫民窟</strong><span>70%</span><small>¥2/天 <em style="font-style:normal">买 ¥120</em></small></a><a href="city-home-1.png" target="_blank" rel="noopener" style="--zone:#984431"><small>老城区</small><strong>老旧小区</strong><span>100%</span><small>¥5/天 <em style="font-style:normal">买 ¥350</em></small></a><a href="city-home-2.png" target="_blank" rel="noopener" style="--zone:#306546"><small>普通居民区</small><strong>普通小区</strong><span>120%</span><small>¥10/天 <em style="font-style:normal">买 ¥800</em></small></a><a href="city-home-5.png" target="_blank" rel="noopener" style="--zone:#694577"><small>富人区</small><strong>豪宅别墅</strong><span>250%</span><small>¥60/天 <em style="font-style:normal">买 ¥7,200</em></small></a></div>
 <span class="water">北岸　 /　小满河　/　 南岸</span>
-<div><div class="industry"><small>工业区</small><strong>工厂预留</strong><small>无住宅</small></div><a href="city-home-3.png" target="_blank" rel="noopener" style="--zone:#85501e"><small>商业中心</small><strong>高档公寓</strong><span>150%</span><small>¥18/天 <em style="font-style:normal">买 ¥1,600</em></small></a><a href="city-home-4.png" target="_blank" rel="noopener" style="--zone:#2b5971"><small>港口区</small><strong>高档住宅</strong><span>200%</span><small>¥32/天 <em style="font-style:normal">买 ¥3,200</em></small></a></div></div>
+<div><div class="industry"><small>工业区</small><strong>厂房选址</strong><small>无住宅</small></div><a href="city-home-3.png" target="_blank" rel="noopener" style="--zone:#85501e"><small>商业中心</small><strong>高档公寓</strong><span>150%</span><small>¥18/天 <em style="font-style:normal">买 ¥1,600</em></small></a><a href="city-home-4.png" target="_blank" rel="noopener" style="--zone:#2b5971"><small>港口区</small><strong>高档住宅</strong><span>200%</span><small>¥32/天 <em style="font-style:normal">买 ¥3,200</em></small></a></div></div>
 <p><b>租房与买房。</b>初始借住贫民窟，搬离前免租和生活费。开门备货时办理，租金以打烊时的住处为准。买房立即扣款，原有房产保留，可免费搬回。首店支付住房支出，打烊小票和周报单列，不扣减经营利润。每个经营存档独立保存住址与房产。</p>
 <p><b>成长加成。</b>在有员工领薪的营业日，未摆放家具时，借住贫民窟获得 70 点人力资源经验，老旧小区获得 100 点，豪宅别墅获得 250 点。搬家不改写以前的经验。面积、车位和房价为试算值。</p>
 <p><b>周边设施与新店客流。</b>同区住宅按店型给附近空铺增加 0～8 个百分点，附近有供货点、仓库或人才市场时再加 2 个百分点。签约时计入铺位加成，已有合同不变。商业中心的中央广场开便利店时，基础加成 30%，高档公寓加 4%，人才市场加 2%，没有同类店分流时预计首日进店 68 人。</p>
@@ -593,6 +617,7 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <a href="room-villa.png" target="_blank" rel="noopener"><img loading="lazy" src="room-villa.png" alt="豪宅别墅摆齐八件家具，成长速度达到 275%" width="366" height="794">豪宅别墅 · 28 ㎡</a>
 </div>
 <p><b>搬家与寄存。</b>按购买顺序检查正在用的家具，能放下的留在原位置，放不下的列入搬家确认单。已寄存的家具不会自动摆回，取出和换位免费。初始借住时生活费为零，正式入住后每天 ¥6，摆好冰箱后每天 ¥3。搬回贫民窟也要支付生活费。</p>
+<p><b>提前预约周一送货。</b>在家点电话，选好门店，向批发市场或贸易公司签约并预约。每店每周一单，可以送到门店后仓或城市仓库。日历会标注预计到货日。预约不扣钱、不占仓位，周日打烊后按实际进价、余额和可用仓容核单。成功后可在电话或周报撤单，未通过可在周报重新订货。周一到货时扣款，货款由选中的门店支付。</p>
 <p><a class="secondary" href="room-pc.png" target="_blank" rel="noopener">家用电脑 ↗</a>　<a class="secondary" href="room-phone.png" target="_blank" rel="noopener">供应商电话 ↗</a>　<a class="secondary" href="room-tv.png" target="_blank" rel="noopener">市场快讯 ↗</a>　<a class="secondary" href="room-move.png" target="_blank" rel="noopener">搬家清单 ↗</a>　<a class="secondary" href="room-stored.png" target="_blank" rel="noopener">寄存状态 ↗</a>　<a class="secondary" href="room-bill.png" target="_blank" rel="noopener">打烊小票 ↗</a></p>
 </article>
 <div class="columns">
@@ -625,8 +650,8 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <p class="stamp">网页试算不影响游戏存档。切换住宅会清空试放家具。每样限选一件，空间不足时先取消其他家具。老旧小区放下电脑桌和电视后，想加书柜就得重新取舍。</p>
 </article></div>
 <div class="days">
-<article class="daycard"><div class="day">01　/　在家办公</div><h3>电脑桌与电话</h3><p>电脑和桌子一起购买。在家查看门店库存和当日进货、调拨仓储、安排自购车辆配送。电话可联系供应商并签约。远程下单与预约待开发，招聘仍要去人才市场。</p></article>
-<article class="daycard"><div class="day">02　/　获取消息</div><h3>电视机与冰箱</h3><p>电视摆好后，能看到今天和明天的校运会、周末客流等消息。收起电视会关闭提示，实际需求照常变化。节庆和涨价新闻待开发。冰箱每天节省 ¥3，日结列出实付生活费。</p></article>
+<article class="daycard"><div class="day">01　/　在家办公</div><h3>电脑桌与电话</h3><p>电脑和桌子一起购买。在家查看门店库存和当日进货、调拨仓储、安排自购车辆配送。电脑选定门店后点「即时进货」，由该店付款，社区供货站立即送至门店后仓。打烊后可查看库存，次日再进货。</p></article>
+<article class="daycard"><div class="day">02　/　获取消息</div><h3>电视机与冰箱</h3><p>电视摆好后，能看到今天和明天的校运会、周末客流等消息。收起电视会关闭提示，实际需求照常变化。第 8 天起每周一醒来前自动播报一次，点「看新闻」可查看本周行情。冰箱每天节省 ¥3，日结列出实付生活费。</p></article>
 <article class="daycard"><div class="day">03　/　提升学习效率</div><h3>书柜与舒适度</h3><p>书柜直接加快学习。床、沙发和空调先提升舒适度，再加快技能成长。书柜增加 10 个百分点，三件舒适家具各增加 5 个百分点。基础经验 × 最终成长速度就是本次获得的经验。</p></article>
 </div>
 <div class="account"><strong>购置与搬家规则建议</strong>
@@ -644,7 +669,7 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <p><b>每节课能学多少？</b>基础 200 经验乘以上课时的学习速度。实测高档公寓 150%，书柜和空调再加 15 个百分点，市场营销一课获得 330 经验。当天预计进店人数从 50 增至 52。已学的经验不会因搬家和寄存家具而改变。</p>
 <div class="columns">
 <div class="panel"><h3>开店、用人与配送</h3>
-<p><b>企业管理</b>　每经营一天获得 100 经验，培训可以加快升级。达到 700 经验升到 2 级，可去人才市场请店长，再开第二家店。不上课时第 8 天开放。更多门店和工厂共用名额留在 F02。</p>
+<p><b>企业管理</b>　每经营一天获得 100 经验，培训可以加快升级。达到 700 经验升到 2 级，可去人才市场请店长，再开第二家店。达到 2,100 经验升到 3 级，可以开第三家店。不上课时分别在第 8 天和第 22 天解锁。</p>
 <p><b>人力资源</b>　培训经验与用工经验相加。达到 700 和 2,100 经验时，全公司员工上限从 3 人升至 5 人、8 人。</p>
 <p><b>物流管理</b>　每站固定作业时间从 5 分钟降至 3 分钟、1 分钟。行车和按货量计算的时间不变。</p></div>
 <div class="panel"><h3>采购、销售与贸易</h3>
@@ -655,6 +680,42 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <p>物流管理、采购谈判、市场营销、国际贸易均在 300 和 900 经验升级。所有技能由同一存档的首店和分店共享。</p>
 <p><a class="secondary" href="school-store.png" target="_blank" rel="noopener">回店客流预估 ↗</a>　<a class="secondary" href="school-calendar.png" target="_blank" rel="noopener">日历记录 ↗</a>　<a class="secondary" href="school-receipt.png" target="_blank" rel="noopener">学费小票 ↗</a></p>
 </article>
+<article id="enterprise">
+<h3 class="subhead"><span class="status done">DONE</span> 企业与员工上限　<a class="secondary" href="#enterprise-task">P5 · F02 ↑</a></h3>
+<p>在店里打开「地图」→「管理」。上方两条进度显示企业与员工各自的等级、已用名额和余量。可直接前往培训学校或人才市场。每个经营存档独立计算。从「管理」扩店才会加入同一家企业，地图上单独签约的空铺仍使用独立存档。</p>
+<div class="tour">
+<a href="ent-open.png" target="_blank" rel="noopener"><img src="ent-open.png" width="366" height="794" loading="lazy" alt="企业管理三级，还可开一家店">扩店前查余量</a>
+<a href="ent-fund.png" target="_blank" rel="noopener"><img src="ent-fund.png" width="366" height="794" loading="lazy" alt="可选租用、新建或购买，同时显示开店费用及客流">核对费用与客流</a>
+<a href="ent-city.png" target="_blank" rel="noopener"><img src="ent-city.png" width="366" height="794" loading="lazy" alt="老城区三家自营便利店，三店标有数字 3">在地图找三店</a>
+<a href="ent-bill.png" target="_blank" rel="noopener"><img src="ent-bill.png" width="366" height="794" loading="lazy" alt="三家店的日结和合计列">各店小票与合计</a>
+</div>
+<div class="columns">
+<div class="panel"><h3>每家门店占 1 个企业名额</h3>
+<p>企业管理 1、2、3 级分别允许经营 1、2、3 家店。首店聘好店长后，在开门前点「开第 3 家店」，选择租用、新建或购买。名额不足会显示升级条件。钱不够、取消选择或已开门都不扣款。</p>
+<p>三店与原店同区、同店型，独立备货、销售、订货、结算。老城区实测中，开店前两家合计预计 66 人，扩店后原两家合计 50 人，新店 25 人。全公司预计多 9 人，新店仍需单独付租金。</p></div>
+<div class="panel"><h3>每位在岗员工占 1 个员工名额</h3>
+<p>人力资源 1、2、3 级分别能雇 3、5、8 人。首店店长接替理货员只占 1 个名额。分店理货员和仓库司机共用剩余名额。解聘后可重新分配，员工上限不会随开店自动增加。</p>
+<p>三家店可以共用一辆配送车。在车队里按配送顺序点选各站，再点即可移除。保存计划后还要聘司机。可以给每家店单独设置目标库存，车队按路线和缺口装货。</p></div>
+</div>
+<p><a class="secondary" href="ent-all.png" target="_blank" rel="noopener">名额已满 ↗</a>　<a class="secondary" href="ent-map-detail.png" target="_blank" rel="noopener">三店客流详情 ↗</a>　<a class="secondary" href="ent-talent.png" target="_blank" rel="noopener">三店招聘 ↗</a>　<a class="secondary" href="ent-route.png" target="_blank" rel="noopener">三站配送 ↗</a>　<a class="secondary" href="ent-next.png" target="_blank" rel="noopener">次日起床 ↗</a></p>
+<div class="account"><strong>名额试算　·　扩店后还能雇几个人？</strong>
+<div id="slots">
+<label>企业管理<select id="business-level"><option>1</option><option>2</option><option selected>3</option></select></label>
+<label>门店数量<select id="business-stores"><option>1</option><option selected>2</option><option>3</option></select></label>
+<label>工厂数量<select id="business-plants"><option>0</option><option>1</option><option>2</option></select></label>
+<label>人力资源<select id="business-hr"><option>1</option><option>2</option><option>3</option></select></label>
+<label>在岗员工（含司机）<select id="business-staff"><option>0</option><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></label>
+</div>
+<output id="slot-result" aria-live="polite"></output>
+<p class="stamp">只试算名额，不修改游戏存档。工厂每座占用 1 个企业名额，可在城市地图上办理。开店还需满足资金、店长和时间条件。</p>
+</div></article>
+<h3 class="subhead"><span class="status done">DONE</span> 工厂选址与开办　<a class="secondary" href="#factory-task">P6 · F05 ↑</a></h3>
+<p>开门前，从城市地图点「厂房」或工业区的建筑选址。河西厂房开办费 ¥600，机厂街厂房 ¥900，南站厂房 ¥1,200。确认前可查看首店现金与剩余名额的变化。首店预留今日固定费用后须能支付开办费。</p>
+<p>确认后厂址固定，地图标为自营。每座工厂和每家门店各占 1 个企业名额。开办费一次计入当日投资，等额计入工厂资产。点「资产统计 → 工厂」查看厂名、开办日期和金额。</p>
+<h3 class="subhead"><span class="status done">DONE</span> 采购原料与核对配方　<a class="secondary" href="#recipe-task">P6 · F06 ↑</a></h3>
+<p>点「城市地图 → 厂房 → 自营厂房 → 配方与采购」，或从「货源 → 批发市场 → 工厂原料采购」选择收货厂房。批发市场的原料柜台免签约，不受成品周日订货和整箱起订限制。确认后从首店扣款，原料立即送入所选厂房。</p>
+<p>每批 10 件。选定商品后，逐项核对原料需求、现有包数、缺口和单价。同厂不同商品共用相同原料，各厂独立存放。按现有原料可做的批数调低计划，或点「补购缺料」确认费用。采购记入进货支出，在「资产统计 → 商品库存」查看原料价值。</p>
+<p>例如，计划做 3 批面包需面粉 15 包、酵母 3 包、食糖 6 包、包装袋 6 包。已有 2 批用量时，可减至 2 批，或补购 ¥15 的缺料。核对配方不会消耗库存，安排生产批次将在 F07 开放。</p>
 <div class="account"><strong>后期目标　·　工厂自产自销　<a class="secondary" href="#factory">查看 P6 工厂待办 ↑</a></strong>
 <p>商店和工厂共用企业管理名额。只剩一个名额时，玩家要在开新店和建工厂之间做选择。建议先用面包厂试跑一条完整路线，从采购面粉、排产、成品入仓，到车队配送和门店销售。</p>
 <p><b>试算示例：每月卖多少面包才值得开厂？</b>　假设外购每件到店成本 ¥3，自产每件原料、加工和配送共 ¥2，工厂每月固定支出 ¥600。每件节省 ¥1，每月售出 600 件才能抵消固定支出。若只卖 400 件，外购反而省 ¥200；若卖 900 件，自产可省 ¥300。示例暂不计一次性建厂费用，实际比较时应采用已签约渠道的到店价。</p></div>
@@ -671,13 +732,16 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <a href="taxi-night.png" target="_blank" rel="noopener"><img src="taxi-night.png" width="366" height="794" loading="lazy" alt="自动到家后查看利润和小票，选择睡觉">20:30 自动到家</a>
 </div>
 <p><b>日历怎么看？</b>在家点「游戏日历」，在店里点左上角时间。按周一至周日排列，每页 28 天，可回看往期或看下一页。下划线标记今天，方点提示周日订货、待收货或市场消息。点日期查看详情，点「回到今天」复位。翻页和查看日期不会快进。</p>
-<p><b>每天要花多少钱？</b>已结账的日期取历史小票。其余日期按现有门店、住宅、仓储和排班估算。两家店共用一份日历，住宅和生活费只算一次。车费、进货、购房及投资另计。家里已摆放电视时，日历还会显示今天和明天的校运会与周末客流预告。</p>
+<p><b>每天要花多少钱？</b>已结账的日期取历史小票。其余日期按现有门店、住宅、仓储和排班估算。各店共用一份日历，住宅和生活费只算一次。车费、进货、购房及投资另计。家里已摆放电视时，日历还会显示今天和明天的校运会与周末客流预告。</p>
+<p id="market-news"><b>市场新闻什么时候播？</b>第一次周日睡觉后，从第 8 天开始，每周一生成一条新消息。家中摆放电视时，起床前自动播报一次。没有电视也会受到市场影响。日历蓝点标记发布日期，选中日期后点「行情」查看影响和剩余天数。读档不会重抽。</p>
+<p><b>市场变化如何影响经营？</b>高温时便利店饮料基础需求增加 50%，暴雨时全市客流减少 30%。节日购物潮让超市客流增加 40%，开学季和换季购衣潮分别让数码店和服装店客流增加 30%。这些事件持续 7 天。</p>
+<p>经济繁荣、经济低迷、供应紧张持续 14 天。繁荣时客流增加 25%，低迷时减少 20%，两者不会同时出现。供应紧张时指定商品的新订单进价上涨 20%，已订货物和已有库存保留原成本。每份存档的门店共享最多两项事件，客流比例依次作用于包含广告、促销的预计客流。</p>
 <p><b>周日怎么订货？</b>晚上点「周报订货」，双店可分别查看小票和周报。睡前可撤单，睡觉后按订单扣款入库。示例中周日预订 15 件矿泉水，周一 06:00 收货，现金从 ¥6,433 变为 ¥6,421。</p>
 <p><a class="secondary" href="daily-fleet.png" target="_blank" rel="noopener">两店配送计划 ↗</a>　<a class="secondary" href="daily-scheduled.png" target="_blank" rel="noopener">周日查看预计到货 ↗</a>　<a class="secondary" href="daily-delivery.png" target="_blank" rel="noopener">周一早晨收货 ↗</a>　<a class="secondary" href="taxi-next.png" target="_blank" rel="noopener">次日起床 ↗</a></p>
 </article>
 <div class="days">
 <article class="daycard"><div class="day">06:00　/　起床</div><h3>查看今天的安排</h3><p>住在哪一档住宅就从哪里醒来。早晨可以布置家具、看日历、核对到货单。打车或自驾半小时后到店备货，确认开门才会接客。</p></article>
-<article class="daycard"><div class="day">08:00–20:00　/　经营</div><h3>营业中查看日历</h3><p>日历打开时暂停营业计时，关闭后恢复原有状态。快进至打烊与正常营业使用相同的结算流程。最后一位顾客离店后，两店一同结账。</p></article>
+<article class="daycard"><div class="day">08:00–20:00　/　经营</div><h3>营业中查看日历</h3><p>日历打开时暂停营业计时，关闭后恢复原有状态。快进至打烊与正常营业使用相同的结算流程。最后一位顾客离店后，各店一同结账。</p></article>
 <article class="daycard"><div class="day">20:00　/　返程</div><h3>睡觉结束当天</h3><p>在外时 20:00 自动返程，20:30 到家。有日常座驾就自驾回家，否则打车。已在家时不用再乘车。晚间查看销售、利润和居家开销，按需打开小票或周报。点「睡觉」才会进入次日 06:00。无床也可过夜，读档不会重复扣款或跳过起床。</p></article>
 </div>
 <article class="panel" id="taxi" style="margin-top:20px">
@@ -728,12 +792,15 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <article class="panel" style="margin-top:20px"><h3><span class="status">TO DO</span>日历扩展与迟归提案</h3>
 <p>还款、合同到期和培训预约等相应系统开放后再接入日历。</p>
 <p><b>迟归暂不处罚。</b>当前到点自动返程。以后如开放主动加班，可让玩家在确认前看到代价。建议多留 1 小时，次日技能经验减少 10%，再过一天恢复。快进、等顾客离店、查看小票和周报都不算迟归。</p></article>
-<h3 class="subhead"><span class="status">TO DO</span> 资产、银行与个人信用</h3>
+<h3 class="subhead"><span class="status done">DONE</span> 资产统计　<a class="secondary" href="#assets-task">P5 · F04 ↑</a></h3>
 <div class="columns">
-<article class="panel"><h3>一个余额，两类流水</h3><p>个人和公司共用现金余额。账本区分经营收支与生活支出，买家具、打车和生活费都会减少可用现金。建议日结同时显示门店经营利润和当天现金净变化，避免把买房款计成门店亏损。</p>
-<p><b>资产统计面板</b>　列出现金、商品库存、住宅、商铺、工厂、仓库、车辆和银行负债。净资产等于自有资产总值减未偿负债。闲置车辆仍是自有资产，租来的房屋和仓库不计入资产，在途库存只计一次。</p></article>
-<article class="panel"><h3>银行、房产抵押与个人信用</h3><p>支持贷款和抵押自有房产。办理时展示可贷额度、利率、还款日和每期应还金额，确认后写入日历。租来的住宅不能抵押。</p>
-<p>建议按时还款提高信用，逾期降低信用。信用影响后续贷款额度和利率。还款时分列本金与利息，抵押中的房产在资产面板标明状态。</p></article>
+<article class="panel"><h3>总资产与净资产</h3>
+<p>在家点右上角的资产按钮，或在门店点顶部现金区。面板合并所有门店，点每一行可查看明细。总资产包括现金、商品库存、自有住宅、购买或新建的商铺、自有工厂、仓库与车辆。工厂按开办费计价。</p>
+<p>商品按进货成本计算，货架、后仓、共享仓库与在途商品各计一次。预订单到货后入账。房产和车辆按购入价计算，新建商铺按建造费计算。闲置车辆计入资产，租用场所不计入。</p>
+<p><b>净资产 = 总资产 − 银行未还本金。</b> 抵押中的房屋仍计入资产，住宅和负债明细均标明「抵押中」。剩余利息单列，实际还款时扣减现金。逾期卖房后移除房产，半价变现款及还款反映在现金余额中。</p></article>
+<article class="panel"><h3><span class="status done">DONE</span> 银行与个人信用　<a class="secondary" href="#bank-task">P5 · F03 ↑</a></h3>
+<p>每天起床后在「银行」办理。初始信用 60，首次信用贷 ¥600。可切换到自有住宅办理抵押，租房不计。每次只保留一笔贷款，分两期，借款后第 7、14 天到期。每期利息为本金的一半乘合同总利率，向上取整。日历标记还款日。</p>
+<p>每天最多办一笔业务。可提前还一期，利息照收。到期睡觉后，扣除到货款和工资，再从首店自动还款。按期或提前还款信用 +5，额度和利率随信用调整。</p><p>逾期信用 −20，优先按原价一半变现抵押房，否则从最便宜的自有住宅开始，每天一套。先还当期，余款留在首店。变现后仍不足，次日可继续经营筹款。若扣款时无房且还不上，本局结束。</p></article>
 </div>
 </section>
 <section id="decisions"><div class="idx">09　/　待确认</div><h2>下一轮试玩要确认的三件事</h2>
@@ -743,7 +810,7 @@ nav{flex-wrap:wrap;gap:10px 18px}
 <li><strong>首轮数值。</strong>日租 ¥80 时，理想的手动经营三天平均盈利约 ¥42。三天内扩容要动用本金。第二周订足货后，部分策略可在一周内赚够扩容款。</li>
 </ol></article>
 <article class="panel"><h3>试玩时问店主</h3><p>“如果明天再开一天，你最想改什么？”</p><p>如果玩家能指着小票说“午休少卖了六瓶水，明天我要多摆一架”，就可以继续做下一阶段。若玩家仍在找开门、补货或收款按钮，优先修正第一天的引导。</p>
-<p class="stamp">住宅、家具和培训学校已开放，银行将在后续加入。首轮经营测试仍按当前版本的店铺规则记录。</p></article></div>
+<p class="stamp">住宅、家具、培训学校和银行已开放。首轮经营测试仍按当前版本的店铺规则记录。</p></article></div>
 </section>
 </div></main>
 <footer><div class="wrap bar"><p>AmbitiousApp0.9　·　策划草案 01<br>参考 2026 年 12 月 28 日《开店体验评审》《简约像素小店》与早期策划书。沿用暂定游戏名，插画为概念示意。</p><a href="#top">返回顶部 ↑</a></div></footer>
@@ -782,7 +849,7 @@ function calculate(key){
  $('why').textContent=item.why;
 }
 options.forEach(b=>b.onclick=()=>calculate(b.dataset.stock));
-const key='AmbitiousApp0.9.spec.shop.v28',groups=[...document.querySelectorAll('[data-group]')],filters=[...document.querySelectorAll('[data-filter]')],checks=[...document.querySelectorAll('.task input')];
+const key='AmbitiousApp0.9.spec.shop.v39',groups=[...document.querySelectorAll('[data-group]')],filters=[...document.querySelectorAll('[data-filter]')],checks=[...document.querySelectorAll('.task input')];
 let filter='all';
 function noStorage(){$('saveNote').textContent='浏览器未提供本地存储，勾选状态仅在本次打开期间有效。'}
 function update(){
@@ -811,9 +878,9 @@ function update(){
  $('empty').hidden=visible!==0;
  filters.forEach(b=>b.setAttribute('aria-pressed',String(filter===b.dataset.filter)));
 }
-let ids=new Set(['A01','A02','A03','A04','A05','A06','A07','B01','B02','B03','B04','C01','C02','C03','D01','D02','D03','D04','D05','D06','D07','D08','D09','E01','E04','E05','E06','E07','E08','F01']);
+let ids=new Set(['A01','A02','A03','A04','A05','A06','A07','B01','B02','B03','B04','B05','C01','C02','C03','D01','D02','D03','D04','D05','D06','D07','D08','D09','E01','E02','E03','E04','E05','E06','E07','E08','F01','F02','F03','F04','F05','F06','G01','G02','G03']);
 try{
- for(let version=28;version>=1;version--){
+ for(let version=39;version>=1;version--){
   const saved=localStorage.getItem('AmbitiousApp0.9.spec.shop.v'+version);
   if(saved===null)continue;
   ids=new Set(JSON.parse(saved));
@@ -844,6 +911,17 @@ try{
   if(version<26)ids.add('E05');
   if(version<27)ids.add('E08');
   if(version<28)ids.add('F01');
+  if(version<29)ids.add('F02');
+  if(version<30)ids.add('F03');
+  if(version<31)ids.add('F04');
+  if(version<32)ids.add('F05');
+  if(version<33)ids.add('F06');
+  if(version<34)ids.add('G01');
+  if(version<35)ids.add('G02');
+  if(version<36)ids.add('G03');
+  if(version<37)ids.add('E03');
+  if(version<38)ids.add('E02');
+  if(version<39)ids.add('B05');
   break;
  }
 }catch(e){noStorage()}
@@ -853,7 +931,7 @@ checks.forEach(c=>c.onchange=()=>{
  try{localStorage.setItem(key,JSON.stringify(checks.filter(x=>x.checked).map(x=>x.value)))}catch(e){noStorage()}
 });
 filters.forEach(b=>b.onclick=()=>{filter=b.dataset.filter;update()});
-for(const link of document.querySelectorAll('a[href="#factory"],a[href="#rack-task"],a[href="#competition-task"],a[href="#acquisition-task"],a[href="#supply-task"],a[href="#warehouse-task"],a[href="#fleet-task"],a[href="#talent-task"],a[href="#housing-task"],a[href="#room-task"],a[href="#daily-task"],a[href="#taxi-task"],a[href="#motors-task"],a[href="#school-task"]')){
+for(const link of document.querySelectorAll('a[href="#factory"],a[href="#rack-task"],a[href="#competition-task"],a[href="#acquisition-task"],a[href="#supply-task"],a[href="#warehouse-task"],a[href="#fleet-task"],a[href="#talent-task"],a[href="#housing-task"],a[href="#room-task"],a[href="#daily-task"],a[href="#taxi-task"],a[href="#motors-task"],a[href="#school-task"],a[href="#enterprise-task"]')){
  link.addEventListener('click',()=>{
   if(filter!=='all')filter=document.querySelector(link.hash).closest('[data-group]').dataset.group;
   $('openOnly').checked=false;
@@ -900,6 +978,16 @@ update();
 </script>
 <script>
 (()=>{
+ const controls=document.querySelectorAll('#slots select');
+ function quotas(){
+  const [level,stores,plants,hr,staff]=Array.from(controls,s=>Number(s.value));
+  const remaining=level-stores-plants, jobs=[3,5,8][hr-1]-staff;
+  const places=remaining<0?'企业名额不足，还差 '+(-remaining)+' 个':remaining?'还可开 '+remaining+' 家店或工厂':'企业名额已用完';
+  const people=jobs<0?'员工名额不足，还差 '+(-jobs)+' 个':jobs?'还可雇 '+jobs+' 人':'员工名额已用完';
+  document.getElementById('slot-result').textContent=places+'。'+people+'。';
+ }
+ controls.forEach(s=>s.onchange=quotas);
+ quotas();
  const district=document.getElementById('district');
  const rivals=document.getElementById('rivals');
  const format=document.getElementById('format');

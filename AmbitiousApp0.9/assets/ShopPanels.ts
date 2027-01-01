@@ -1,5 +1,6 @@
 import { Node, UIOpacity } from 'cc';
-import { products, ShopState, skus, Sku } from './ShopState';
+import { displayName } from './ShopDisplay';
+import { format, products, ShopState, skus, Sku } from './ShopState';
 import { button, caption, cream, green, ink, money, orange, paint, part } from './ShopUI';
 import type { WarehouseAccess } from './CityWarehouse';
 import { drawBackroom } from './ShopPurchase';
@@ -26,13 +27,15 @@ export function openPanel(root: Node, shop: ShopState, target: Panel, actions: P
     };
     modal.on(Node.EventType.TOUCH_END, close);
     if (target === 'backroom') {
-        drawBackroom(modal, shop, close, actions.onPurchase, sku => {
-            close();
-            actions.navigate(sku);
-        }, actions.onWarehouse,actions.access, focus);
+        drawBackroom(modal, shop, close, actions.onPurchase, actions.access, {
+            focus,warehouse:actions.onWarehouse,openShelf:sku=>{
+                close();
+                actions.navigate(sku);
+            }
+        });
         return modal;
     }
-    const height = target === 'credits' ? 304 : target === 'ledger' && shop.managed ? 490 : 442;
+    const height = target === 'credits' ? 304 : target === 'ledger' && (shop.managed || shop.adPayment) ? 490 : 442;
     const card = part(modal, 'Card', 180, 390, 284, height);
     card.on(Node.EventType.TOUCH_END, event => event.propagationStopped = true);
     const box = paint(card);
@@ -74,6 +77,7 @@ export function openPanel(root: Node, shop: ShopState, target: Panel, actions: P
         const rows: [string, number][] = [['销售收入', shop.revenue], ['已售成本', shop.cost],
             ['销售毛利', shop.gross], ['漏单少赚（估算）', shop.missedGross], ['进货支出', shop.spending]];
         if (shop.day >= 3 || shop.investment) rows.push(shop.wages ? [shop.managed ? '店长工资' : '理货工资', shop.wages] : ['投资支出', shop.investment]);
+        if(shop.adPayment)rows.push(['广告投放',shop.adPayment]);
         if (shop.branchPayment) rows.push(['分店拨款', shop.branchPayment]);
         if (shop.wages && shop.investment) rows.push(['投资支出', shop.investment]);
         rows.forEach(([label, value], i) => {
@@ -89,13 +93,13 @@ export function openPanel(root: Node, shop: ShopState, target: Panel, actions: P
     const stock = shop.stock[sku];
     const max = shop.restockLimit(sku);
     const capacity = shop.shelfCapacity(sku);
-    caption(card, 'Title', 142, 26, 252, 20, item.name + ' · 货架合计', cream);
+    caption(card, 'Title', 142, 26, 252, 20, item.name+' · '+displayName(format,sku)+'合计', cream);
     const rows = [
         ['架上 / 容量', stock.shelf + ' / ' + capacity],
         ['后仓库存', stock.backroom + ' 件'],
         ['下一件成本', money(shop.nextCost(sku))],
-        ['售价', money(item.price)],
-        ['下一件毛利', money(item.price - shop.nextCost(sku))],
+        [shop.promotion()?.sku===sku?'促销售价':'售价', money(shop.unitPrice(sku))],
+        ['下一件毛利', money(shop.unitPrice(sku) - shop.nextCost(sku))],
     ];
     rows.forEach(([key, value], i) => {
         caption(card, 'Key' + i, 78, 76 + i * 30, 130, 16, key, ink);

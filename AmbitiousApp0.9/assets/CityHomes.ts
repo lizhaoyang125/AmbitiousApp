@@ -104,6 +104,7 @@ export function showHomes(root:Node,access:WarehouseAccess|undefined,index:numbe
     }
     function status(i:number) {
         if(!first)return '';
+        if(first.loan?.collateral===i)return '抵押中';
         if(first.homeIndex===i)return first.ownsHome(i)?'自住':first.homeRent?'在租':'借住';
         return first.ownsHome(i)?'自有':'';
     }

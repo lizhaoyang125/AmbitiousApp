@@ -122,7 +122,7 @@ export function shopMenu(root: Node, walk: SpriteFrame[], open: OpenShop,
             });
             if(legacy) button(page,'Legacy',rented.length?104:180,655,rented.length?144:278,'原有存档 · 第 '+legacy.day+' 天',()=>open(-1,false));
             if(rented.length) button(page,'Leased',legacy?256:180,655,legacy?144:278,'租赁门店 · '+rented.length+' 家',
-                ()=>showListings(page,rented,s=>open(s.slot,false,false,s.lease),true));
+                ()=>showListings(page,rented,s=>open(s.slot,false,'first',s.lease),true));
             back();
         }
     }

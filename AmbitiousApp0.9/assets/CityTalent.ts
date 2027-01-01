@@ -51,16 +51,16 @@ function portrait(parent:Node,x:number,y:number,role:Job['role']) {
 export function talentMarket(root:Node,access:WarehouseAccess,focus?:Job) {
     const {first,branch}=access;
     const ready=!access.preview && !first.closed && !first.admitted;
-    const target=(job:Job)=>job.branch?branch:first;
+    const target=(job:Job)=>first.stores[job.store??0];
     const carFor=(job:Job)=>first.vehicles[job.bay];
     const title=(job:Job)=>job.role==='driver'?(job.bay+1)+' 号车 · '+vehicleTypes[carFor(job).model].name:
-        (job.branch?'分店':'首店')+' · '+roles[job.role];
+        target(job).storeName+' · '+roles[job.role];
     const active=(job:Job)=>job.role==='driver'?carFor(job).driver:job.role==='manager'?first.managed:
         !target(job).managed && !!target(job).wages;
     const details=(job:Job)=>{
         if(job.role==='driver'){
             const car=carFor(job);
-            return clockText(car.start)+'  '+car.route.map(i=>i?'分店':'首店').join(' → ');
+            return clockText(car.start)+'  '+car.route.map(i=>first.stores[i].storeName).join(' → ');
         }
         if(job.role==='manager') return first.managed && branch?'已有分店，首店持续托管':'自动进货、补架，接替理货员';
         return '架上剩 2 件及以下时自动补货';
@@ -82,12 +82,12 @@ export function talentMarket(root:Node,access:WarehouseAccess,focus?:Job) {
     function list(drivers:boolean,note='') {
         const jobs:Job[]=drivers?[]:[{role:'clerk'},{role:'manager'}];
         if(drivers) first.vehicles.forEach((v,bay)=>{if(v?.bought)jobs.push({role:'driver',bay});});
-        else if(branch)jobs.push({role:'clerk',branch:true});
+        else first.stores.slice(1).forEach(s=>jobs.push({role:'clerk',store:s.storeIndex}));
         const {card,box}=view(648,'人才市场 · '+access.name);
         const hr=first.workforce;
         box(14,68,298,93,'#dce9cb');
         caption(card,'Level',163,87,286,16,'人力资源 '+hr.level+' 级     员工 '+hr.count+' / '+hr.limit+' 人');
-        caption(card,'Cost',163,115,286,14,'剩余名额 '+hr.remaining+' 人     每日工资 '+money(first.payroll+(branch?.payroll??0)),ink);
+        caption(card,'Cost',163,115,286,14,'剩余名额 '+hr.remaining+' 人     每日工资 '+money(first.stores.reduce((n,s)=>n+s.payroll,0)),ink);
         caption(card,'Progress',163,141,288,13,hr.next?'经验 '+hr.experience+' / '+hr.next+' · 每用工一天 +'+first.growth:'已达最高等级 · 累计用工 '+hr.days+' 天',ink);
         button(card,'Stores',88,193,142,'门店员工',()=>list(false),drivers?'quiet':'primary');
         button(card,'Drivers',238,193,142,'配送司机',()=>list(true),drivers?'primary':'quiet');
@@ -120,7 +120,7 @@ export function talentMarket(root:Node,access:WarehouseAccess,focus?:Job) {
         });
         if(!drivers && !branch)caption(card,'Branch',163,480,290,14,'开设分店后可为分店单独聘用理货员',ink);
         caption(card,'Hint',163,551,300,14,note || (access.preview?'预览岗位，前往现场后可办理':!ready?'营业中可查看，次日开门前可调整':drivers?'每车一名司机，工资由首店预扣':'理货员和店长由各自门店支付工资'),note?orange:green);
-        caption(card,'Rule',163,577,298,13,'两店和车队共用名额，每个用工日只计一次',ink);
+        caption(card,'Rule',163,577,298,13,'各店和车队共用名额，每个用工日只计一次',ink);
         button(card,'Back',163,613,284,access.preview?'返回行程':'返回地图',close,'quiet');
     }
     function confirm(job:Job) {
@@ -134,7 +134,7 @@ export function talentMarket(root:Node,access:WarehouseAccess,focus?:Job) {
         const hr=first.workforce;
         caption(card,'Quota',163,157,286,13,'在岗 '+hr.count+' / '+hr.limit+' 人    '+(replacing?'替岗不增加人数':'剩余名额 '+hr.remaining+' 人'),ink);
         box(14,175,298,108,'#dce9cb');
-        caption(card,'Store',163,193,284,15,(job.branch?'分店':'首店')+'可用现金 '+money(shop.cash));
+        caption(card,'Store',163,193,284,15,target(job).storeName+'可用现金 '+money(shop.cash));
         caption(card,'Difference',163,225,288,15,(staff?'退回今日工资 ':replacing?'接替理货员，补付差额 ':'预扣今日工资 ')+money(Math.abs(difference)),ink);
         caption(card,'Balance',163,257,284,17,'确认后余额 '+money(shop.cash-difference));
         caption(card,'Guide',163,315,296,15,details(job));

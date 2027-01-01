@@ -32,7 +32,7 @@ export function schoolBuilding(parent:Node,x:number,y:number){
 
 function benefit(course:Course,level:number){
     switch(course){
-    case 'management':return level===1?'经营 1 家店':'可聘店长，经营 2 家店';
+    case 'management':return level===1?'经营 1 家店':'可聘店长，经营 '+level+' 家店';
     case 'hr':return '全公司最多雇 '+[3,5,8][level-1]+' 人';
     case 'purchasing':return level===1?'按签约价进货':'批发和贸易每件再省 ¥'+((level-1)*.2);
     case 'marketing':return '门店客流加成 +'+(level-1)*4+'%';

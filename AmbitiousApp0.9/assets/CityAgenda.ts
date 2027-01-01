@@ -8,7 +8,7 @@ export function calendarPage(day:number) {
 
 export function agenda(first:ShopState,branch:ShopState|undefined,day:number) {
     const today=first.day;
-    const shops=branch?[first,branch]:[first];
+    const shops=first.stores;
     const actual=day<today || (day===today && first.closed);
     const records=shops.map(s=>s.report(day)).filter(Boolean);
     const report=records[0];

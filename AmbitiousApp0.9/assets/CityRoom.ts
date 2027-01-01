@@ -2,12 +2,39 @@ import { Node,sys } from 'cc';
 import { showGarage } from './CityMotors';
 import { dayCard } from './ShopDayUI';
 import { button,caption,cream,green,ink,money,orange,paint,part } from './ShopUI';
-import { furnishings,HomeItem,homeSpots,itemIds,skus,products,sportsDay,weekday } from './ShopState';
+import { ShopState,furnishings,HomeItem,homeSpots,itemIds,skus,products,sportsDay,weekday } from './ShopState';
 import { WarehouseAccess,showWarehouse } from './CityWarehouse';
 import { anchors,drawItem,interior } from './CityInterior';
 import { suppliers } from './CityView';
 import { supplierInfo } from './CitySupply';
-import { contracted } from './ShopSave';
+import { contracted,reserveFromSupplier } from './ShopSave';
+import { drawBackroom } from './ShopPurchase';
+import { wholesaleForm } from './ShopWeekUI';
+
+export function marketBulletin(root:Node,shop:ShopState,day:number,action:string,done:()=>void){
+    const events=shop.events(day).reverse();
+    const height=events.length>1?590:422;
+    const {card,modal,box}=dayCard(root,'MarketBulletin',height,'小满电视台  ·  每周市场新闻');
+    box(14,67,298,48,'#254b42');
+    box(22,76,63,30,'#bd5028');
+    caption(card,'Week',54,91,60,14,'第'+Math.ceil(day/7)+'周',cream);
+    caption(card,'Date',195,91,207,16,'第 '+day+' 天   ·   '+weekday(day)+'   市场行情',cream);
+    events.forEach((event,i)=>{
+        const y=128+169*i;
+        const color=i?'#e2ebcf':'#f3e4c0';
+        box(14,y,298,157,color);
+        box(14,y,5,157,i?green:orange);
+        caption(card,'Headline'+i,163,y+28,282,19,(event.start===day?'今日发布':'持续中')+'  ·  '+event.name,i?green:orange);
+        caption(card,'Effect'+i,163,y+67,282,16,event.detail,ink);
+        caption(card,'Period'+i,163,y+102,282,14,'第 '+event.start+' 至 '+event.end+' 天   ·   含当日还剩 '+event.remaining+' 天',green);
+        caption(card,'Tip'+i,163,y+133,282,14,event.tip,ink);
+    });
+    caption(card,'Guide',163,height-103,298,14,'每周一更新，可在电视或日历回看',ink);
+    button(card,'Continue',163,height-48,284,action,()=>{
+        if(modal.activeInHierarchy)done();
+    },'accent');
+    return modal;
+}
 
 export function showRoom(root:Node,access:WarehouseAccess,back:()=>void,daily=false) {
     const {first,branch}=access;
@@ -107,7 +134,7 @@ export function showRoom(root:Node,access:WarehouseAccess,back:()=>void,daily=fa
             return;
         }
         if(active) {
-            const use=id==='desk'?()=>computer():id==='phone'?contacts:id==='tv'?news:undefined;
+            const use=id==='desk'?()=>computer():id==='phone'?()=>contacts():id==='tv'?news:undefined;
             caption(card,'Name',163,498,295,16,item.name+' · '+item.space+' ㎡'+(message?'    已摆好':''));
             caption(card,'Benefit',163,525,300,14,item.benefit,ink);
             if(ready){
@@ -132,10 +159,9 @@ export function showRoom(root:Node,access:WarehouseAccess,back:()=>void,daily=fa
     }
 
     function computer(index=0){
-        const {card,box}=view(592,'家用电脑 · 门店管理');
-        const shop=index?branch:first;
-        const tabs=branch?[first,branch]:[first];
-        tabs.forEach((s,j)=>button(card,'Store'+j,branch?88+j*150:163,92,branch?140:288,j?'分店':'首店',()=>computer(j),index===j?'primary':'quiet'));
+        const {card,box}=view(650,'家用电脑 · 门店管理');
+        const tabs=first.stores,shop=tabs[index],width=300/tabs.length;
+        tabs.forEach((s,j)=>button(card,'Store'+j,13+width*(j+.5),92,width-8,s.storeName,()=>computer(j),index===j?'primary':'quiet'));
         caption(card,'Account',163,145,297,15,'现金 '+money(shop.cash)+'    售出 '+shop.ledger.length+' 件    毛利 '+money(shop.gross));
         caption(card,'Depot',163,177,296,14,'后仓 '+shop.occupied+' / '+shop.capacity+'     配送在途 '+shop.incoming+' 件',ink);
         const xs=[65,143,209,272];
@@ -148,31 +174,91 @@ export function showRoom(root:Node,access:WarehouseAccess,back:()=>void,daily=fa
         });
         caption(card,'Orders',163,407,298,14,'今日进货 '+shop.purchases.length+' 单    支出 '+money(shop.spending),ink);
         caption(card,'Fleet',163,438,300,14,first.warehouse?'仓库 '+first.warehouseUsed+' / '+first.warehouseType.capacity+'     司机在岗 '+first.vehicles.filter(v=>v?.driver).length+' 人':'尚未租买仓库',ink);
-        button(card,'Warehouse',163,494,284,'库存调拨与车队调度 ›',()=>{close();showWarehouse(root,access,()=>computer(index));});
-        button(card,'Back',163,550,284,'返回家中',()=>room('desk'),'quiet');
+        button(card,'Order',163,492,284,shop.closed?'已打烊，明早可即时进货':'社区供货站 · 即时进货 ›',()=>{
+            if(shop.closed || !card.activeInHierarchy)return;
+            close();
+            page=part(root,'RemotePurchase',180,390,360,780);
+            paint(page)(0,0,360,780,'#162b27a8');
+            page.on(Node.EventType.TOUCH_END,e=>e.propagationStopped=true);
+            drawBackroom(page,shop,()=>computer(index),()=>access.changed(),access);
+        },shop.closed?'disabled':'accent');
+        button(card,'Warehouse',163,548,284,'库存调拨与车队调度 ›',()=>{close();showWarehouse(root,access,()=>computer(index));});
+        button(card,'Back',163,606,284,'返回家中',()=>room('desk'),'quiet');
     }
-    function contacts(){
-        const {card}=view(430,'家用电话 · 供应商');
-        caption(card,'Guide',163,84,295,14,'联系供货点，查询或签订供货协议',ink);
-        suppliers.forEach((s,i)=>{
-            const label=s.id==='community'?'免签约':contracted(sys.localStorage,s.id)?'已签约':'未签约';
-            button(card,s.id,163,145+i*74,286,s.name+'     '+label+' ›',()=>{
-                close();supplierInfo(root,s,contacts,undefined,false,first);
-            },i===0?'quiet':'primary');
+    function contacts(index=0,confirmCancel=false){
+        const {card,box,modal}=view(664,'家用电话 · 预约供货');
+        const shops=first.stores,shop=shops[index],width=298/shops.length;
+        shops.forEach((s,i)=>button(card,'Store'+i,14+(i+.5)*width,90,width-4,s.storeName,()=>contacts(i),
+            i===index?'primary':'quiet'));
+        const booking=shop.supplyBooking,order=shop.delivery??booking?.order;
+        const ready=shop.closed && shop.day%7===0;
+        caption(card,'Guide',163,138,298,14,ready?'今晚下单，明早到货扣款':'本周日打烊后核单，第 '+shop.nextMonday+' 天送货',ink);
+        suppliers.forEach((supplier,i)=>{
+            const channel=supplier.id,y=193+i*75;
+            const local=channel==='community',signed=!local && contracted(sys.localStorage,channel);
+            const info=()=>{
+                close();
+                supplierInfo(root,supplier,()=>contacts(index),undefined,false,first);
+            };
+            button(card,channel,112,y,194,supplier.name+' ›',info,'quiet');
+            if(local){
+                caption(card,'Local',265,y,96,14,'电脑即时购',green);
+                return;
+            }
+            button(card,'Book'+i,262,y,100,!signed?'签约':order?'已有订单':'预约',()=>{
+                if(!modal.activeInHierarchy)return;
+                if(!signed)return info();
+                if(order)return;
+                close();
+                page=wholesaleForm(root,shop,()=>contacts(index),(cart,toWarehouse)=>{
+                    if(!reserveFromSupplier(sys.localStorage,shop,channel,cart,toWarehouse))return false;
+                    access.changed();
+                    contacts(index);
+                    return true;
+                },channel,true);
+            },!signed?'primary':order?'disabled':'accent');
         });
-        button(card,'Back',163,385,284,'返回家中',()=>room('phone'),'quiet');
+        box(14,388,298,199,order?'#e0ebd1':'#f3e4c5');
+        if(order){
+            const source=order.channel==='trade'?'贸易':'批发',dest=order.toWarehouse?'城市仓库':shop.storeName+'后仓';
+            const status=shop.delivery?'待配送':booking.failed?'核单失败':'已预约';
+            caption(card,'Status',163,414,292,17,source+' · '+status+' · '+dest,booking?.failed?orange:green);
+            caption(card,'Items',163,449,290,14,order.lines.map(l=>products[l.sku].name+'×'+l.count).join('  '),ink);
+            caption(card,'Amount',163,480,290,15,order.units+' 件   ·   '+(booking?'预计':'到货扣款')+' '+money(order.total));
+            const issue=booking?.error;
+            caption(card,'Hint',163,510,290,14,confirmCancel?'确定取消这笔供货安排？':issue ||
+                (booking?.failed?'请撤销后重新下单':booking?'暂不扣款或占仓，周日以核单结果为准':'已预留仓位，睡觉前可以撤单'),issue?orange:ink);
+            if(confirmCancel)button(card,'Keep',88,553,134,'保留订单',()=>contacts(index),'quiet');
+            button(card,'CancelOrder',confirmCancel?238:163,553,confirmCancel?134:268,
+                confirmCancel?'确认取消':booking?.failed?'清除失败预约':booking?'取消预约':'撤销订单',()=>{
+                    if(!modal.activeInHierarchy)return;
+                    if(!confirmCancel)return contacts(index,true);
+                    if(booking?shop.cancelBooking():shop.cancelWholesale())access.changed();
+                    contacts(index);
+                },confirmCancel?'accent':'quiet');
+        }else{
+            caption(card,'Empty',163,425,292,17,shop.storeName+' · 本周暂无订单');
+            caption(card,'Rule',163,472,286,15,'每家店可安排一单，支持整箱混订',ink);
+            caption(card,'Check',163,510,290,14,'核单时按实际进价、现金和仓容确认',ink);
+            caption(card,'Due',163,550,290,14,'周一到货后，从所选门店扣款',ink);
+        }
+        button(card,'Back',163,626,286,'返回家中',()=>room('phone'),'quiet');
     }
     function news(){
-        const {card,box}=view(410,'小满电视台 · 市场快讯');
+        const active=first.events().length>0;
+        const {card,box}=view(active?476:410,'小满电视台 · 市场快讯');
         caption(card,'Date',163,87,290,16,'第 '+first.day+' 天 · '+weekday(first.day));
         [first.day,first.day+1].forEach((day,i)=>{
             const y=115+i*108;
             box(15,y,296,95,i?'#f2e4c7':'#dce9ce');
             const sports=sportsDay(day), weekend=day%7===0 || day%7===6;
             caption(card,'Day'+i,163,y+28,290,16,(i?'明天':'今天')+' · '+(sports?'校运会':weekend?'周末客流高峰':'工作日'));
-            caption(card,'Outlook'+i,163,y+64,284,14,sports?'矿泉水需求上升，可提前调整陈列':weekend?'预计客流比平日多，建议提前补货':'市场平稳，按日常需求备货',ink);
+            caption(card,'Outlook'+i,163,y+64,284,14,sports?'矿泉水需求上升，可提前调整陈列':weekend?'预计客流比平日多，建议提前补货':first.events(day).length?'本周行情有变化，请查看市场新闻':'按日常需求备货',ink);
         });
-        button(card,'Back',163,366,280,'返回家中',()=>room('tv'),'quiet');
+        if(active)button(card,'Market',163,366,280,'本周市场新闻  ›',()=>{
+            const modal=marketBulletin(root,first,first.day,'返回电视',()=>{modal.active=false;modal.destroy();});
+        },'accent');
+        button(card,'Back',163,active?428:366,280,'返回家中',()=>room('tv'),'quiet');
     }
     room();
 }

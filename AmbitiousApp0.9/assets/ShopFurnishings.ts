@@ -1,17 +1,9 @@
 import { EventTouch, Label, Node, Sprite, UITransform } from 'cc';
 import { blockedRacks, Fixture, footprint, grid, isRack, Layout } from './ShopLayout';
-import { format, shops, capacities, levelCapacity, products, ShopState, Sku } from './ShopState';
+import { format, stockAt, capacities, levelCapacity, products, ShopState, Sku } from './ShopState';
 import { caption, cream, green, ink, orange, paint, part, place } from './ShopUI';
-import { drawProduct, ShopVisual } from './ShopVisual';
-
-export function stockAt(layout: Layout, index: number, total: number) {
-    const f = layout.fixtures[index];
-    for (let i = 0; i < index; i++) {
-        const prior = layout.fixtures[i];
-        if (prior.kind === f.kind && !prior.stored) total -= levelCapacity[prior.level];
-    }
-    return Math.max(0, Math.min(levelCapacity[f.level], total));
-}
+import { drawDisplay } from './ShopDisplay';
+import { ShopVisual } from './ShopVisual';
 
 export function targetRack(layout: Layout, shop: ShopState, sku: Sku) {
     const slot = sku === 'water' && (shop.stock.water.shelf > shop.slots.water
@@ -20,7 +12,7 @@ export function targetRack(layout: Layout, shop: ShopState, sku: Sku) {
     let target = -1;
     layout.fixtures.forEach((f, i) => {
         if (f.stored || f.kind !== slot) return;
-        if (target < 0 || stockAt(layout, i, count)) target = i;
+        if (target < 0 || stockAt(layout,i,count,shop.spreadStock)>stockAt(layout,i,count-1,shop.spreadStock)) target = i;
     });
     return target;
 }
@@ -51,44 +43,45 @@ function sprite(node: Node, source: Node, x: number, y: number, w: number, h: nu
     icon.getComponent(UITransform).setContentSize(w * 3, h * 3);
 }
 
-function rack(node: Node, f: Fixture, sku: Sku, count: number, width: number, height: number, changing: boolean) {
+export function fixtureSize(f:Fixture,cell:number){
+    const {w,h}=footprint(f);
+    const pad=isRack(f.kind) && f.level===1 ? 0.87 : 0.97;
+    return {width:cell*w*pad,height:cell*h*0.97};
+}
+
+export function drawRack(node: Node, f: Fixture, sku: Sku, count: number, width: number, height: number, changing: boolean) {
     const box = paint(node);
     const w = width - 3, h = height - 4;
-    const trim = format && f.level === 1 ? shops[format].color : ['', '#bb7846', '#4d8978', '#376053'][f.level];
-    const edge = f.level === 3 ? '#ffd16a' : format === 2 ? '#99ebff' : '#ffe0a3';
-    const cols = f.rotated ? (f.level === 3 ? 3 : 2) : (f.level === 1 ? 3 : 4);
-    const rows = levelCapacity[f.level] / cols;
-    const labelHeight = Math.min(21, Math.max(12, h * 0.26));
-    const cellH = (h - labelHeight - 6) / rows;
-    box(3, 4, w, h, '#703b295b');
-    box(0, 0, w, h, ink);
-    box(2, 2, w - 4, h - 4, trim);
-    box(3, 2, w - 6, 2, edge);
-    box(5, 5, w - 10, h - labelHeight - 6, ['#72402b','#885264','#426384','#635239'][format]);
-    for (let r = 0; r < rows; r++) {
-        const bottom = 5 + cellH * (r + 1);
-        const inset = changing && r * cellH < 20 ? 42 : 0;
-        const cellW = (w - 10 - inset) / cols;
-        box(4, bottom - 4, w - 8, 4, ink);
-        box(3, bottom - 4, w - 6, 2, edge);
-        for (let c = 0; c < cols; c++) {
-            const mid = 5 + inset + (c + 0.5) * cellW;
-            if (c) box(mid - cellW / 2, bottom - cellH, 1, cellH - 4, '#5f3425');
-            if (r * cols + c >= count) continue;
-            const scale = Math.min(0.75, (cellH - 5) / 27, (cellW - 1) / 25);
-            drawProduct((x, y, width, height, color) =>
-                box(mid + (x - 10) * scale, bottom - 4 + (y - 27) * scale, width * scale, height * scale, color),
-                sku, 0, 0);
-        }
+    const narrow=w<90, labelH=narrow?34:23;
+    const face=h-labelH, inset=changing?36:0;
+    const rim=format===2?'#28465e':format===1?'#65384b':ink;
+    box(3,face+3,w,labelH+1,'#52291952');
+    drawDisplay(box,format,sku,f.level,f.rotated,levelCapacity[f.level],count,w,face);
+    box(0,face,w,labelH,rim);
+    box(2,face+2,w-4,labelH-4,count?cream:'#ffd6ad');
+    const space=w-inset-4;
+    const cx=inset+2+space/2;
+    const y=face+labelH/2;
+    setLabel(node,'Product',products[sku].name,narrow?cx:inset+2+space*.28,narrow?y-7:y,
+        narrow?space:space*.54,13);
+    setLabel(node,'Quantity',count+'/'+levelCapacity[f.level],narrow?cx:inset+2+space*.78,narrow?y+7:y,
+        narrow?space:space*.42,13,green);
+    const hint=setLabel(node,'Empty','空架',w/2,face/2,40,13,cream);
+    hint.node.active=!count;
+    if(!count){
+        box(w/2-21,face/2-11,42,22,rim);
+        box(w/2-19,face/2-9,38,18,orange);
     }
-    box(4, h - labelHeight, w - 8, labelHeight - 3, count ? cream : '#ffd6ad');
-    const y = h - labelHeight / 2 - 1;
-    const size = Math.min(13, labelHeight - 3);
-    setLabel(node, 'Product', products[sku].name, w * 0.32, y, w * 0.49, size);
-    setLabel(node, 'Quantity', count + '/' + levelCapacity[f.level], w * 0.77, y, w * 0.33, size, green);
-    const hint = setLabel(node, 'Empty', '空架', w / 2, (h - labelHeight) / 2, w - 10, 13, cream);
-    hint.node.active = !count;
-    if (!count) box(w * 0.2, (h - labelHeight) / 2 - 10, w * 0.6, 20, orange);
+    let badge=node.getChildByName('Change');
+    if(changing && !badge){
+        badge=part(node,'Change',18,y,36,24);
+        paint(badge)(0,0,36,24,green);
+        caption(badge,'Title',18,12,33,14,'换货',cream);
+    }
+    if(badge){
+        place(badge,18,y);
+        badge.active=changing;
+    }
 }
 
 export class Furnishings {
@@ -151,30 +144,17 @@ export class Furnishings {
             const { w, h } = footprint(f);
             const pos = center(f.x + (w - 1) / 2, f.y + (h - 1) / 2);
             place(node, pos.x, pos.y);
-            const pad = isRack(f.kind) && f.level === 1 ? 0.87 : 0.97;
-            const width = cell * w * pad, height = cell * h * 0.97;
+            const {width,height}=fixtureSize(f,cell);
             node.getComponent(UITransform).setContentSize(width * 3, height * 3);
             if (isRack(f.kind)) {
                 const sku = shop.shelfProduct(f.kind);
                 const total = fill?.sku === sku ? fill.shown : shop.stock[sku].shelf;
                 const available = f.kind === 'cola' && sku === 'water' ? total - slots.water : total;
-                const count = stockAt(layout, i, available);
+                const count = stockAt(layout, i, available, shop.spreadStock);
                 const key = [format, sku, count, f.level, f.rotated, width, height, this.changing].join('/');
                 if (this.drawn[i] === key) return;
                 this.drawn[i] = key;
-                rack(node, f, sku, count, width, height, this.changing);
-                if (this.tap) {
-                    let badge = node.getChildByName('Change');
-                    if (!badge) {
-                        badge = part(node, 'Change', 0, 0, 46, 25);
-                        const draw = paint(badge);
-                        draw(0, 0, 46, 25, cream);
-                        draw(2, 2, 42, 21, green);
-                        caption(badge, 'Title', 23, 12, 40, 14, '换货', cream);
-                    }
-                    place(badge, 24, 13);
-                    badge.active = this.changing;
-                }
+                drawRack(node, f, sku, count, width, height, this.changing);
             } else if (f.kind === 'plant') {
                 sprite(node, this.interior.getChildByName('EntryFern'), width / 2, height / 2, width * 0.75, height);
             } else {

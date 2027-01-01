@@ -3,9 +3,10 @@ import type { WarehouseAccess } from './CityWarehouse';
 import { vehicleTypes, driverWage, skus, products, VehiclePlan, Vehicle } from './ShopState';
 import { clockText } from './ShopHours';
 import { dayCard } from './ShopDayUI';
+import { storeNames } from './ShopState';
 import { button,caption,green,orange,ink,money,paint,part } from './ShopUI';
 
-const routeName=(route:number[])=>route.map(i=>i?'分店':'首店').join(' → ');
+const routeName=(route:number[])=>route.map(i=>storeNames[i]).join(' → ');
 export function truck(row:Node,model:number) {
     const b=paint(part(row,'Truck',38,32,64,40));
     const x=13-model*5, y=10-model*3, color=['#e98938','#409486','#5283ae'][model];
@@ -39,7 +40,7 @@ export function showFleet(root:Node,access:WarehouseAccess,back:()=>void) {
         const run=car.run;
         if(!run || run.day!==first.day) return '待发车';
         const next=run.stops.find(s=>s.cargo);
-        if(next) return clockText(next.eta)+' 到'+(next.store?'分店':'首店');
+        if(next) return clockText(next.eta)+' 到'+storeNames[next.store];
         if(time<run.back)return '返仓中';
         return run.trips?'已送 '+run.stops.reduce((n,s)=>n+s.units,0)+' 件':'未出车';
     }
@@ -81,7 +82,7 @@ export function showFleet(root:Node,access:WarehouseAccess,back:()=>void) {
             const y=136+j*68;
             box(14,y,298,62,s.cargo?'#f3e7c7':'#e0e8cb');
             caption(card,'Stop'+j,163,y+18,288,16,
-                clockText(s.eta)+'    '+(s.store?'分店':'首店')+'    '+s.units+' 件    '+(s.cargo?'在途':'已送达'),s.cargo?orange:green);
+                clockText(s.eta)+'    '+storeNames[s.store]+'    '+s.units+' 件    '+(s.cargo?'在途':'已送达'),s.cargo?orange:green);
             const lines=skus.map((k,n)=>s.counts[n]?products[k].name+' × '+s.counts[n]:'').filter(Boolean);
             caption(card,'Manifest'+j,163,y+44,284,14,lines.join('   '),ink);
         });
@@ -149,7 +150,18 @@ export function showFleet(root:Node,access:WarehouseAccess,back:()=>void) {
         button(card,'Later',266,334,84,'＋ 30 分',()=>edit(bay,{...plan,start:Math.min(1140,plan.start+30)}),'quiet');
         box(16,371,294,1,'#cbb28a');
         caption(card,'Where',163,395,298,15,'配送顺序 · 优先装前一站的货');
-        (branch?[[0],[1],[0,1],[1,0]]:[[0]]).forEach((route,i)=>{
+        if(first.storeCount===3){
+            first.stores.forEach((s,i)=>{
+                const order=plan.route.indexOf(i);
+                button(card,'Route'+i,63+100*i,438,93,(order<0?'＋ ':order+1+' · ')+s.storeName,()=>{
+                    if(order>=0 && plan.route.length===1)return;
+                    const route=order<0?[...plan.route,i]:plan.route.filter(n=>n!==i);
+                    edit(bay,{...plan,route});
+                },order<0?'quiet':'primary');
+            });
+            caption(card,'RouteOrder',163,479,290,15,routeName(plan.route));
+            caption(card,'RouteHelp',163,503,294,13,'按顺序选门店，再点可移除，至少保留一站',ink);
+        }else (branch?[[0],[1],[0,1],[1,0]]:[[0]]).forEach((route,i)=>{
             button(card,'Route'+i,branch?88+i%2*150:163,438+Math.floor(i/2)*48,branch?140:288,routeName(route),
                 ()=>edit(bay,{...plan,route}),routeName(plan.route)===routeName(route)?'primary':'quiet');
         });
@@ -168,13 +180,13 @@ export function showFleet(root:Node,access:WarehouseAccess,back:()=>void) {
             }
         });
     }
-    const stores=branch?[first,branch]:[first];
+    const stores=first.stores;
     const draft=stores.map(s=>s.targets.slice());
     function targets(index:number) {
         const shop=stores[index], row=draft[index];
         const {card,box}=view(614,'配送车队 · 目标库存');
-        stores.forEach((s,i)=>button(card,'Store'+i,branch?88+i*150:163,91,branch?140:288,
-            (i?'分店':'首店')+' 后仓 '+s.occupied+'/'+s.capacity,()=>targets(i),i===index?'primary':'quiet'));
+        stores.forEach((s,i)=>button(card,'Store'+i,13+(i+.5)*300/stores.length,91,300/stores.length-8,
+            s.storeName+' '+s.occupied+'/'+s.capacity,()=>targets(i),i===index?'primary':'quiet'));
         caption(card,'Rule',163,136,302,14,'按架上、后仓和在途合计补足，设为 0 停送',ink);
         const inbound=shop.inbound;
         skus.forEach((k,i)=>{

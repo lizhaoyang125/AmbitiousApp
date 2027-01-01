@@ -12,7 +12,7 @@ const waves = [
 export function isWeekend(day: number) { return day % 7 === 6 || day % 7 === 0; }
 
 export function dailyVisitors(weekend: boolean, attraction: number, share = 1) {
-    return Math.round((weekend ? 60 : 50) * (100 + attraction) / 100 * share);
+    return Math.max(5,Math.round((weekend ? 60 : 50) * (100 + attraction) / 100 * share));
 }
 
 function schedule(weekend: boolean, attraction: number, share: number, random?: () => number) {
@@ -54,7 +54,7 @@ export class ShopHours {
     private readonly schedule: ReturnType<typeof schedule>;
     readonly share: number;
     constructor(day = 1, random: (() => number) | null = Math.random, attraction = 0, share = 1) {
-        if (!Number.isFinite(share) || share <= 0 || share > 1 || dailyVisitors(false, attraction, share) < 5)
+        if (!Number.isFinite(share) || share <= 0 || share > 1 || !Number.isFinite(attraction) || attraction <= -100)
             throw Error('无效的商圈客流');
         this.share = share;
         this.weekend = isWeekend(day);

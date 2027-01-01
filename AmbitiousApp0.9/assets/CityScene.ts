@@ -17,8 +17,8 @@ export class CityScene extends Component {
         this.fit();
         view.on('canvas-resize',this.fit,this);
         paint(this.node)(0,0,360,780,green);
-        cityMap(this.node,(slot,fresh,branch=false,lease,facility)=>{
-            cityLaunch.next={slot,fresh,branch,lease,facility};
+        cityMap(this.node,(slot,fresh,store='first',lease,facility)=>{
+            cityLaunch.next={slot,fresh,store,lease,facility};
             director.loadScene('Shop');
         },()=>director.loadScene('Shop'));
     }

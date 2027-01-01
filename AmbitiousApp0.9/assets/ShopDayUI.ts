@@ -1,6 +1,8 @@
 import { Label, Node, Sprite, SpriteFrame } from 'cc';
-import { format, compareShelves, dailyWage, DayReport, expandedCapacity, expansionCost, Investment, lowStock, products, skus, Sku, ShopState, sportsDay } from './ShopState';
-import type { Layout } from './ShopLayout';
+import { bankFlow, format, levelCapacity, compareShelves, dailyWage, DayReport, expandedCapacity, expansionCost, Investment, lowStock, products, skus, Sku, ShopState, sportsDay } from './ShopState';
+import { grid,Layout } from './ShopLayout';
+import { drawRack,fixtureSize } from './ShopFurnishings';
+import { displayName } from './ShopDisplay';
 import { drawProduct } from './ShopVisual';
 
 import { button, caption, cream, green, ink, money, orange, paint, part, styleButton } from './ShopUI';
@@ -27,36 +29,49 @@ export function shelfDialog(root: Node, shop: ShopState, layout: Layout, index: 
     const kind = layout.fixtures[index].kind;
     if (kind === 'counter' || kind === 'plant') return;
     const from = shop.shelfProduct(kind);
-    const { modal, card, box } = dayCard(root, 'ShelfChange', 438, '换货  ·  当前陈列' + products[from].name);
-    caption(card, 'Guide', 163, 79, 300, 15, '选择新商品，确认后从后仓自动上架', ink);
+    const fixture=layout.fixtures[index];
+    const { modal, card, box } = dayCard(root, 'ShelfChange', 638, '换货 · 陈列预览');
+    box(14,68,298,177,'#efe3c5');
+    const {width,height}=fixtureSize(fixture,grid(layout).cell);
+    const before=part(card,'Before',87,157,width,height);
+    const after=part(card,'After',239,157,width,height);
+    caption(card,'Current',87,86,142,14,'当前 · '+displayName(format,from),ink);
+    const preview=caption(card,'Next',239,86,142,14,'');
+    caption(card,'Arrow',163,157,25,20,'→',orange);
+    caption(card,'Guide',163,230,294,14,'Lv.'+fixture.level+'  ·  容量 '+levelCapacity[fixture.level]+' 件  ·  位置和占地不变',ink);
     const choices = skus.filter(sku => sku !== from);
     let selected = choices[0];
     const rows = choices.map((sku, i) => {
-        const row = part(card, sku, 163, 128 + i * 62, 296, 54);
-        caption(row, 'Name', 85, 27, 90, 16, products[sku].name);
-        caption(row, 'Price', 159, 27, 60, 15, money(products[sku].price), orange);
+        const row = part(card, sku, 163, 288 + i * 65, 296, 58);
+        caption(row, 'Name', 84, 18, 86, 16, products[sku].name);
+        caption(row,'Display',84,41,86,13,displayName(format,sku),ink);
+        caption(row, 'Price', 159, 27, 60, 15, money(shop.unitPrice(sku)), orange);
         caption(row, 'Stock', 240, 27, 100, 14, '后仓 ' + shop.stock[sku].backroom + ' 件', ink);
         row.on(Node.EventType.TOUCH_END, () => { selected = sku; refresh(); });
         return row;
     });
-    const summary = caption(card, 'Summary', 163, 308, 300, 15, '');
-    const note = caption(card, 'Note', 163, 338, 300, 14, '', orange);
-    button(card, 'Cancel', 85, 391, 136, '取消', () => finish(), 'quiet');
-    const confirm = button(card, 'Confirm', 240, 391, 142, '确认换货', () => {
+    const summary = caption(card, 'Summary', 163, 495, 300, 15, '');
+    const note = caption(card, 'Note', 163, 530, 300, 14, '', orange);
+    button(card, 'Cancel', 85, 588, 136, '取消', () => finish(), 'quiet');
+    const confirm = button(card, 'Confirm', 240, 588, 142, '确认换货', () => {
         if (!shop.rackChange(layout, index, selected).shortage) finish(selected);
     });
     function refresh() {
         rows.forEach((row, i) => {
             const chosen = selected === choices[i];
             const draw = paint(row);
-            draw(0, 0, 296, 54, chosen ? green : '#c4a97e');
-            draw(2, 2, 292, 50, chosen ? '#e0e8cb' : '#f6e9c6');
+            draw(0, 0, 296, 58, chosen ? green : '#c4a97e');
+            draw(2, 2, 292, 54, chosen ? '#e0e8cb' : '#f6e9c6');
             drawProduct(draw, choices[i], 13, 13);
         });
-        const { returning, loading, shortage } = shop.rackChange(layout, index, selected);
+        const change=shop.rackChange(layout,index,selected);
+        const { returning, loading, shortage } = change;
+        preview.string='换后 · '+displayName(format,selected);
+        drawRack(before,fixture,from,change.before,width,height,false);
+        drawRack(after,fixture,selected,change.after,width,height,false);
         summary.string = products[from].name + '退仓 ' + returning + ' 件  ·  ' + products[selected].name + '上架 ' + loading + ' 件';
         note.string = shortage ? '后仓还差 ' + shortage + ' 个空位，请先补货腾出空间'
-            : !loading ? '后仓无现货，换货后需进货补架' : '换货免费，其他货架的商品种类不变';
+            : !change.after ? '换后本架暂无商品，请及时补货' : '同类货架共享库存，换货免费';
         styleButton(confirm, shortage ? 'disabled' : 'accent');
     }
     refresh();
@@ -204,7 +219,7 @@ export function settlement(root: Node, report: DayReport, previous: DayReport | 
                            archive?: { first: number; count: number; show: (day: number) => void; week: () => void }, store = '') {
     const title = store ? store + ' · 第 ' + report.day + ' 天小票' : '第 ' + report.day + ' 天  ·  ' + (archive ? '历史小票' : '打烊小票');
     const canCompare = !format && report.day > 1 && (!report.capacities || report.capacities.cola > 0);
-    const detailed = (report.day >= 3 || !!report.investment || !!report.warehouseFee || !!report.homePayment || !!report.carPayment || !!report.tuition || !!report.fares || !!report.homeRent || !!report.livingCost || !!report.furnishingCost) && report.manualFills !== undefined;
+    const detailed = (!!report.adPayment || !!report.bank || report.day >= 3 || !!report.investment || !!report.warehouseFee || !!report.homePayment || !!report.carPayment || !!report.tuition || !!report.fares || !!report.homeRent || !!report.livingCost || !!report.furnishingCost) && report.manualFills !== undefined;
     const extra = detailed ? 90 : 0;
     const { modal, card, box } = dayCard(root, archive ? 'History' : 'Settlement', 606 + extra, title, canCompare);
     if (canCompare) button(card, 'Compare', 260, 27, 106, '换架对比 ›', () => {
@@ -217,22 +232,29 @@ export function settlement(root: Node, report: DayReport, previous: DayReport | 
     report.items.forEach((line, i) => {
         const y = 110 + i * 34;
         if (i % 2 === 0) box(13, y - 16, 300, 32, '#f6e9c6');
-        const values = [products[line.sku].name, line.sold, line.missed, money(line.revenue), money(line.cost)];
+        const product=products[line.sku];
+        const name=product.name+(line.unitPrice===undefined?'':' '+Math.round(line.unitPrice*10/product.price)+'折');
+        const values = [name, line.sold, line.missed, money(line.revenue), money(line.cost)];
         values.forEach((value, j) => caption(card, line.sku + j, columns[j], y, j === 0 ? 72 : 54,
-            15, String(value), j === 2 && line.missed ? orange : green));
+            j===0 && line.unitPrice!==undefined?12:15, String(value), (j===2 && line.missed) || (j===0 && line.unitPrice!==undefined) ? orange : green));
     });
     ['合计', report.sold, report.missed, money(report.revenue), money(report.cost)].forEach((value, j) =>
         caption(card, 'Total' + j, columns[j], 247, 57, 15, String(value), ink));
     for (let i = 0; i < 30; i++) box(16 + i * 10, 268, 5, 1, '#ba9669');
     const rows: [string, number][] = [
-        ['销售毛利', report.gross], ['当日租金', report.rent-(report.warehouseFee ?? 0)-(report.vehicleFee ?? 0)], ['当日利润', report.profit],
-        ['开店现金', report.openingCash], ['进货支出', report.spending], ['打烊现金', report.closingCash],
+        ['销售毛利', report.gross], ['当日租金', report.rent-(report.warehouseFee ?? 0)-(report.vehicleFee ?? 0)], ['经营利润', report.profit],
+        ['开店现金', report.openingCash], ['进货支出', report.spending-(report.materialPayment??0)], ['打烊现金', report.closingCash],
     ];
     if (detailed) {
+        if(report.adPayment)rows.splice(2,0,['广告投放',report.adPayment]);
+        if(report.bank)rows.splice(rows.length-1,0,['银行与变现净额',bankFlow(report.bank)]);
         if (report.wages) rows.splice(2, 0, [report.managed ? '店长工资' : '理货工资', report.wages]);
 
         if (report.branchPayment) rows.splice(rows.length - 1, 0, ['分店拨款', report.branchPayment]);
-        const otherInvestment=report.investment-(report.vehiclePayment ?? 0);
+        const otherInvestment=report.investment-(report.vehiclePayment ?? 0)-(report.factoryPayment??0)-(report.acquisitionPayment??0);
+        if(report.materialPayment)rows.splice(rows.length-1,0,['原料采购',report.materialPayment]);
+        if(report.acquisitionPayment)rows.splice(rows.length-1,0,['同行收购',report.acquisitionPayment]);
+        if(report.factoryPayment)rows.splice(rows.length-1,0,['工厂开办费',report.factoryPayment]);
         const housing=(report.homePayment??0)+(report.homeRent??0);
         if(housing)rows.splice(rows.length-1,0,[report.homePayment?(report.homeRent?'购房与房租':'购房支出'):'住宅租金',housing]);
         if(report.furnishingCost)rows.splice(rows.length-1,0,['家具支出',report.furnishingCost]);
@@ -240,13 +262,14 @@ export function settlement(root: Node, report: DayReport, previous: DayReport | 
         if(report.tuition)rows.splice(rows.length-1,0,['培训学费',report.tuition]);
         if(report.fares)rows.splice(rows.length-1,0,['打车费',report.fares]);
         if(report.livingCost)rows.splice(rows.length-1,0,['生活费',report.livingCost]);
-        if(otherInvestment || (!report.wages && !report.vehiclePayment && !housing && !report.carPayment && !report.tuition && !report.livingCost && !report.fares))
+        if(otherInvestment || (!report.wages && !report.vehiclePayment && !report.factoryPayment && !report.acquisitionPayment && !housing && !report.carPayment && !report.tuition && !report.livingCost && !report.fares))
             rows.splice(rows.length-1,0,['投资支出',otherInvestment]);
         if(report.vehiclePayment) rows.splice(rows.length-1,0,['配送车款',report.vehiclePayment]);
         if(report.driverWages) rows.splice(2,0,['司机工资',report.driverWages]);
         if (report.vehicleFee) rows.splice(2,0,['旧约费用',report.vehicleFee]);
         if (report.warehouseFee) rows.splice(2,0,['仓库费用', report.warehouseFee]);
-        const expense = (r: DayReport) => (r.branchPayment || 0) + r.rent + r.spending + (r.homePayment??0) + (r.homeRent??0) + (r.furnishingCost??0) + (r.livingCost??0) + (r.carPayment??0) + (r.tuition??0) + (r.fares??0) + (r.wages || 0) + (r.driverWages || 0) + (r.investment || 0);
+        const expense = (r: DayReport) => (r.adPayment??0) + (r.branchPayment || 0) + r.rent + r.spending + (r.homePayment??0) + (r.homeRent??0) + (r.furnishingCost??0) + (r.livingCost??0) + (r.carPayment??0) + (r.tuition??0) + (r.fares??0) + (r.wages || 0) + (r.driverWages || 0) + (r.investment || 0);
+        rows.push(['现金变化',report.closingCash-report.openingCash]);
         caption(card, 'Work', 163, 529, 300, 15, '手动补货 ' + report.manualFills + ' 次    自动补货 ' + report.autoFills + ' 次');
         const delta = (n: number) => (n > 0 ? '+' : '') + n;
         const trend = previous && previous.manualFills !== undefined
@@ -257,14 +280,14 @@ export function settlement(root: Node, report: DayReport, previous: DayReport | 
     }
     rows.forEach(([label, value], i) => {
         const y = detailed ? 289 + i * (rows.length > 7 ? 204 / (rows.length - 1) : 34) : archive ? 292 + i * 36 + (i >= 3 ? 12 : 0) : 288 + i * 32 + (i >= 3 ? 10 : 0);
-        const strong = label === '当日利润' || label === '打烊现金';
+        const strong = label === '经营利润' || label === '打烊现金';
         const band=rows.length>11 ? 16 : rows.length>10 ? 18 : rows.length>8 ? 22 : rows.length===8 ? 28 : 32;
         if (strong) box(14, y - band/2, 298, band, value < 0 ? '#f8dcb9' : '#e0e8cb');
         caption(card, 'Label' + i, 80, y, 128, rows.length>13?12:rows.length>11?14:strong ? 17 : 15, label, ink);
-        caption(card, 'Amount' + i, 243, y, 128, rows.length>13?12:rows.length>11?15:strong ? 19 : 16, money(value), value < 0 ? orange : green);
+        caption(card, 'Amount' + i, 243, y, 128, rows.length>13?12:rows.length>11?15:strong ? 19 : 16, (label==='现金变化' && value>0?'+':'')+money(value), value < 0 ? orange : green);
     });
     const loss = (line: DayReport['items'][number]) =>
-        line.missed * (products[line.sku].price - products[line.sku].cost);
+        line.missed * ((line.unitPrice??products[line.sku].price) - products[line.sku].cost);
     const most = report.items.reduce((a, b) => loss(a) >= loss(b) ? a : b);
     const note = most.missed
         ? products[most.sku].name + '漏了 ' + most.missed + ' 单，估计少赚 ' + money(loss(most))
@@ -288,7 +311,7 @@ export function settlement(root: Node, report: DayReport, previous: DayReport | 
             : report.wages ? (report.closingCash >= dailyWage + (report.driverWages || 0) ? '明天自动续排 · 开门前可取消' : '余额不足，明天不续排理货员')
             : '明天开门前可调整货架', orange);
         button(card, 'NextDay', 163, 566 + extra, 286, report.day % 7 === 0 ? '周日  ·  查看周报与订货 ›'
-            : store ? '返回两店总览' : '返回家中', next);
+            : store ? '返回门店总览' : '返回家中', next);
     }
     return modal;
 }

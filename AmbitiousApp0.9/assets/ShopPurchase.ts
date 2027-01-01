@@ -6,7 +6,8 @@ import { shopSuppliers } from './CityMap';
 import { drawProduct } from './ShopVisual';
 
 export function drawBackroom(modal: Node, shop: ShopState, close: () => void, onPurchase: () => void,
-                             openShelf: (sku: Sku) => void, warehouse: ()=>void, access:WarehouseAccess, focus?: Sku) {
+                             access:WarehouseAccess, inStore?:{openShelf:(sku:Sku)=>void;warehouse:()=>void;focus?:Sku}) {
+    const remote=!inStore,focus=inStore?.focus;
     const card = part(modal, 'Backroom', 180, 390, 328, 600);
     card.on(Node.EventType.TOUCH_END, event => event.propagationStopped = true);
     const frame = paint(card);
@@ -30,9 +31,13 @@ export function drawBackroom(modal: Node, shop: ShopState, close: () => void, on
     function orderForm() {
         const form = show('Order');
         const box = paint(form);
-        caption(form, 'Title', 58, 30, 100, 16, '社区供货站', cream);
-        button(form,'Suppliers',139,30,54,'货源',()=>shopSuppliers(modal,undefined,access),'quiet');
-        button(form,'Warehouse',198,30,54,'仓库',()=>warehouse(),'quiet');
+        if(remote){
+            caption(form,'Title',114,30,214,16,shop.storeName+' · 社区供货站',cream);
+        }else{
+            caption(form, 'Title', 58, 30, 100, 16, '社区供货站', cream);
+            button(form,'Suppliers',139,30,54,'货源',()=>shopSuppliers(modal,undefined,access),'quiet');
+            button(form,'Warehouse',198,30,54,'仓库',()=>inStore.warehouse(),'quiet');
+        }
         button(form, 'History', 274, 30, 86, '进货记录', () => receipt(shop.purchases.length - 1), 'quiet');
         caption(form, 'Cash', 83, 84, 142, 15, '现金  ' + money(shop.cash), green);
         caption(form, 'Occupancy', 238, 84, 144, 15, '后仓 '+shop.occupied+'/'+shop.capacity+(shop.incoming?'  在途 '+shop.incoming:''), green);
@@ -49,7 +54,7 @@ export function drawBackroom(modal: Node, shop: ShopState, close: () => void, on
             const row = part(form, sku, 164, y, 328, 60);
             drawProduct(paint(row), sku, 18, 16);
             caption(row, 'Product', 62, 20, 46, 14, item.name);
-            caption(row, 'Cost', 62, 41, 46, 14, money(item.cost), ink);
+            caption(row, 'Cost', 62, 41, 46, 14, money(shop.purchaseCost(sku)), ink);
             caption(row, 'Shelf', 103, 30, 36, 16, shop.shelfCapacity(sku) ? String(stock.shelf) : '撤架', stock.shelf ? green : orange);
             caption(row, 'Stock', 141, 30, 36, 16, String(stock.backroom), stock.backroom ? green : orange);
             const quantity = caption(row, 'Count', 219, 30, 36, 17, '0', orange);
@@ -76,7 +81,7 @@ export function drawBackroom(modal: Node, shop: ShopState, close: () => void, on
         button(form, 'Cancel', 78, 564, 122, '取消', close, 'quiet');
         let canBuy = false;
         const confirm = button(form, 'Confirm', 231, 564, 160, '确认进货', () => {
-            if (!canBuy || !modal.active || !form.active) return;
+            if (!canBuy || !modal.activeInHierarchy || !form.active || (remote && !access.first.hasPlaced('desk'))) return;
             if (!shop.purchase(cart)) {
                 update();
                 return;
@@ -102,7 +107,7 @@ export function drawBackroom(modal: Node, shop: ShopState, close: () => void, on
             space.string = order.spaceAfter < 0 ? '超出 ' + (-order.spaceAfter) + ' 件' : '到货后可放 ' + order.spaceAfter + ' 件';
             const full = shop.freeBackroom===0;
             hint.string = full ? (shop.incoming?'已为在途配送预留后仓空间':'后仓已满，请先把商品补到货架') : error ||
-                (shop.wages ? '营业时理货员会自动补充低库存商品' : '立即入库，之后请点货架补货');
+                (remote?'由'+shop.storeName+'付款，立即送入该店后仓':shop.wages ? '营业时理货员会自动补充低库存商品' : '立即入库，之后请点货架补货');
             hint.color = new Color().fromHEX(full || (error && order.units) ? orange : ink);
             if (canBuy !== !error) {
                 canBuy = !error;
@@ -119,7 +124,7 @@ export function drawBackroom(modal: Node, shop: ShopState, close: () => void, on
         caption(sheet, 'Title', 164, 30, 290, 21, order?.toWarehouse?'周一配送 · 已存入城市仓库':order?.channel==='trade' ? '周一配送 · 贸易到货' : order?.wholesale ? '周一配送 · 批发到货'
             : order?.byManager ? '店长自动进货' : arrived ? '已到货 · 存入后仓' : '临时进货记录', cream);
         button(sheet, 'Return', 89, 562, 143, '返回进货', orderForm, 'quiet');
-        button(sheet, 'Close', 239, 562, 143, '回到店内', close);
+        button(sheet, 'Close', 239, 562, 143, remote?'回到电脑':'回到店内', close);
         if (!order) {
             caption(sheet, 'Empty', 164, 280, 284, 17, '今天还没有进货', ink);
             return;
@@ -141,12 +146,12 @@ export function drawBackroom(modal: Node, shop: ShopState, close: () => void, on
         caption(sheet, 'Spending', 164, 414, 290, 15, '今日进货支出  ' + money(shop.spending), ink);
         const refill = order.lines.find(line => line.sku === focus && shop.restockLimit(line.sku))
             || order.lines.find(line => shop.restockLimit(line.sku));
-        if (arrived && refill) {
+        if (!remote && arrived && refill) {
             button(sheet, 'ToShelf', 164, 479, 220, '去补货 · ' + products[refill.sku].name,
-                () => openShelf(refill.sku));
+                () => inStore.openShelf(refill.sku));
         } else {
-            caption(sheet, 'Guide', 164, 478, 288, 14, shop.wages
-                ? '营业时理货员会自动补充低库存商品' : '进货只入后仓，点货架可手动补货', ink);
+            caption(sheet, 'Guide', 164, 478, 288, 14, order.toWarehouse?'货物存放在城市仓库，可调拨至门店':shop.wages
+                ? '营业时理货员会自动补充低库存商品' : remote?'已送至'+shop.storeName+'后仓，进店后可补货':'进货只入后仓，点货架可手动补货', ink);
         }
     }
 

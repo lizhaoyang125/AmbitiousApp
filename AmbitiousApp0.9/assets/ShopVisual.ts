@@ -1,6 +1,7 @@
+import { drawDisplay, paintProduct } from './ShopDisplay';
 import { _decorator, Component, Graphics, UITransform, view } from 'cc';
 import { EDITOR } from 'cc/env';
-import { format } from './ShopState';
+import { format, levelCapacity, Sku } from './ShopState';
 import { paint } from './ShopUI';
 const { ccclass, property, executeInEditMode, requireComponent } = _decorator;
 
@@ -85,88 +86,12 @@ export class ShopVisual extends Component {
         const sku=this.part;
         if(['cola','chips','water','bread'].indexOf(sku)<0)return;
         box(4,6,122,111,'#71382e59');
-        frame(0,0,124,113,ink,expanded ? '#659589' : wood,3);
-        box(3,3,118,3,'#ffd792');
-        frame(6,5,112,75,ink,'#75472d');
-        box(8,7,108,4,'#58342c');
-        const columns = expanded ? 4 : 3;
-        for (let i=0;i<columns;i++) box(expanded ? 20+i*27 : 31+i*32,11,2,66,'#653a2f');
-        for(let row=0;row<2;row++){
-            const y=9+row*35;
-            box(3,y+27,118,6,light);
-            box(3,y+27,118,2,'#ffe2aa');
-            box(3,y+33,118,2,ink);
-            for(let i=0;i<columns;i++){
-                if (row * columns + i >= quantity) break;
-                const x=expanded ? 11+i*27 : 17+i*35;
-                drawProduct(box,sku,x,y);
-            }
-        }
+        const level=expanded?2:1;
+        drawDisplay(box,format,sku as Sku,level,false,levelCapacity[level],quantity,124,81);
         frame(6,81,112,27,ink,cream);
     }
 }
 
 export function drawProduct(box: ReturnType<typeof paint>, sku: string, x: number, y: number) {
-    const cream = "#fff5d8";
-    const pixel = (dx:number, dy:number, w:number, h:number, c:string) => box(x+dx,y+dy,w,h,c);
-    const navy = '#23384c', blue = '#63cfe3', pink = '#f091ac';
-    if (format === 1) {
-        if (sku === 'cola') {
-            pixel(0,7,20,7,cream); pixel(4,5,12,20,cream); pixel(8,5,4,3,'#dfa751');
-            pixel(5,16,10,3,'#df6157');
-        } else if (sku === 'chips') {
-            pixel(3,4,14,9,'#5285b7'); pixel(3,12,6,14,'#5182b0'); pixel(11,12,6,14,'#436892');
-            pixel(3,5,14,2,navy); pixel(9,5,2,2,cream);
-        } else if (sku === 'water') {
-            pixel(5,4,10,11,pink); pixel(8,4,4,4,cream);
-            for(let i=0;i<4;i++) pixel(4-i,13+i*3,12+i*2,3,pink);
-            pixel(5,12,10,2,'#b53558');
-        } else {
-            pixel(3,9,12,11,'#eb7f43'); pixel(5,7,8,3,'#ffd089'); pixel(2,18,18,4,'#ffc458'); pixel(9,11,4,4,cream);
-        }
-        return;
-    }
-    if (format === 2) {
-        if (sku === 'chips') {
-            pixel(3,5,14,3,cream); pixel(1,8,3,11,cream); pixel(16,8,3,11,cream);
-            for (const a of [1,14]) { pixel(a,15,5,9,navy); pixel(a,16,4,6,blue); }
-        } else if (sku === 'bread') {
-            pixel(0,10,20,14,navy); pixel(4,6,9,5,navy); pixel(1,11,18,4,'#bdcbd6');
-            pixel(6,12,10,10,navy); pixel(8,14,6,6,blue); pixel(9,15,2,2,cream);
-        } else {
-            const a = sku === 'cola' ? 4 : 0;
-            pixel(a,3,20-a*2,23,navy); pixel(a+2,5,16-a*2,17,blue);
-            pixel(a+2,15,16-a*2,7,'#6082db'); pixel(a+3,6,3,6,cream); pixel(9,23,3,2,cream);
-        }
-        return;
-    }
-    if (format === 3 && sku !== 'bread') {
-        if (sku === 'chips') {
-            pixel(2,12,16,10,'#d94436'); pixel(4,10,12,15,'#f15533');
-            pixel(9,6,2,6,navy); pixel(11,5,6,4,'#85bf4a'); pixel(5,13,3,4,cream);
-        } else if (sku === 'water') {
-            pixel(4,6,12,9,'#69c9ad'); pixel(2,13,16,13,'#60c9ac');
-            pixel(10,3,6,4,'#fdab38'); pixel(6,8,4,5,navy); pixel(5,16,10,7,cream);
-        } else {
-            pixel(4,7,13,19,cream); pixel(5,4,10,4,'#7bbde8'); pixel(4,14,13,8,'#578bce'); pixel(8,15,5,5,cream);
-        }
-        return;
-    }
-    if(sku==='chips'){
-        box(x,y+3,21,24,'#f09c25');
-        box(x-1,y+2,23,3,'#ffd464');box(x-1,y+24,23,3,'#fbd05a');
-        box(x+2,y+8,17,11,'#bc4426');box(x+7,y+10,8,7,cream);
-    }else if(sku==='bread'){
-        box(x-2,y+12,25,15,'#ad5a29');box(x+1,y+8,19,17,'#e79547');
-        box(x+3,y+7,15,6,'#f5c16b');
-        for(let j=0;j<3;j++)box(x+3+j*6,y+11,3,6,cream);
-    }else{
-        const water=sku==='water';
-        const accent=water?'#297cac':'#d94930';
-        box(x+6,y+2,8,8,water?'#bcf2ed':'#462a21');
-        box(x+5,y+1,10,4,accent);
-        box(x+2,y+8,16,19,water?'#8bccdf':'#412620');
-        box(x+2,y+13,16,9,accent);box(x+6,y+16,8,3,cream);
-        box(x+4,y+9,3,4,'#fff4c6');
-    }
+    paintProduct(box,format,sku,x,y);
 }

@@ -22,10 +22,13 @@ type LegacyVisit = Omit<Visit, 'id' | 'stage'> & { stage: Stage | 'gap' };
 export type Progress = {
     catalog?: number;
     marketShare?: number;
+    marketShares?:number[];
     suspended?: boolean;
     weekend?: boolean;
     shop: ShopSnapshot;
     other?: ShopSnapshot;
+    extra?: ShopSnapshot;
+    extraArrivals?: number[];
     minutes: number;
     paused: boolean;
     speed?: number;
@@ -101,6 +104,10 @@ export function signSupplier(store: Store, channel: Contract) {
         store.setItem(supplierKey(channel),'signed');
         return contracted(store,channel);
     } catch { return false; }
+}
+
+export function reserveFromSupplier(store: Store,shop:ShopState,channel:Contract,cart:Cart,toWarehouse=false){
+    return contracted(store,channel) && shop.bookSupply(cart,channel,toWarehouse);
 }
 
 export function orderFromSupplier(store: Store, shop: ShopState, channel: Contract, cart: Cart, toWarehouse=false) {

@@ -2,7 +2,7 @@ import type { ShopState, Vehicle, Sku, Drop, Dispatch } from './ShopState';
 import type { Position } from './CityView';
 
 export interface FleetContext {
-    shops: ShopState[]; // First shop, then its branch, regardless of the visible store.
+    shops: ShopState[]; // First shop, then its branches, regardless of the visible store.
     depot: Position;
     sites: Position[];
     models: readonly {capacity:number}[];
@@ -28,7 +28,7 @@ function launch(ctx:FleetContext, car:Vehicle, at:number) {
     let current=depot, time=at+5, loaded=false;
     for (const index of car.route) {
         const shop=shops[index], site=sites[index];
-        const name=index?'分店':'首店';
+        const name=shop.storeName;
         const counts:number[]=[];
         let space=shop.freeBackroom, size=0, units=0, needed=false, limited=false;
         const target=shop.targets;

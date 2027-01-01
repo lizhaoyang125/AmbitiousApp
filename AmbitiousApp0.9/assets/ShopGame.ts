@@ -1,7 +1,9 @@
 import { _decorator, Component, EventTouch, game, Game, Label, Node, Sprite, SpriteFrame, sys, UITransform } from 'cc';
-import { dailyHome,showCalendar } from './CityCalendar';
+import { showAssets } from './ShopAssets';
+import { marketBulletin } from './CityRoom';
+import { dailyHome,homeBackdrop,showCalendar } from './CityCalendar';
 import { advanceFleet } from './ShopFleet';
-import { Listing, lot, marketAt, neighborhood, warehousePoint } from './CityView';
+import { Listing, storePoint, districtShares, rivals, neighborhood, warehousePoint } from './CityView';
 import { destinations, Facility } from './CityMarket';
 import { confirmTaxi,placeName } from './CityTravel';
 import { showSchool } from './CitySchool';
@@ -10,7 +12,7 @@ import { talentMarket } from './CityTalent';
 import { showWarehouse, WarehouseAccess, MapFocus } from './CityWarehouse';
 import { cityLaunch, shopSuppliers } from './CityMap';
 import { shopMenu } from './ShopMenu';
-import { Destination, taxiFare, format, selectCatalog, shops, initialCash, products, volume, vehicleTypes, requestFor, ShopState, Sku, skus, sportsDay, weekday } from './ShopState';
+import { Destination, isStoreStop, StoreStop, storeStops, taxiFare, format, selectCatalog, shops, starterSite, products, volume, vehicleTypes, ShopState, Sku, skus, sportsDay, weekday } from './ShopState';
 import { deliveryCard, weekReport, wholesaleForm } from './ShopWeekUI';
 import { siteDialog, chainDialog } from './ShopChainUI';
 import { drawProduct } from './ShopVisual';
@@ -56,7 +58,8 @@ export class ShopGame extends Component {
     private choosing = false;
     private shoppers: ShopperView[] = [];
     state = new ShopState();
-    private other?: ShopState;
+    private get background(){return this.state.stores.filter(s=>s!==this.state);}
+    private get hasBranches(){return this.state.storeCount>1;}
     private saves = new ShopSave();
     private lease?: Listing;
     private saveId = -1;
@@ -69,12 +72,14 @@ export class ShopGame extends Component {
     private pause: Node;
     private speedButton: Node;
     private speed = 1;
-    private hours = new ShopHours();
-    private otherHours?: ShopHours;
+    private clocks:ShopHours[]=[new ShopHours()];
+    private get hours(){return this.clocks[this.state.storeIndex];}
+    private get sharedClock(){return this.clocks.length===2 && this.clocks[0]===this.clocks[1];}
     private clock: Label;
     private dayLabel: Label;
     private jump: Node;
     private layoutButton: Node;
+    private refillButton: Node;
     private investButton: Node;
     private clerk: Node;
     private clerkSprite: Sprite;
@@ -86,8 +91,8 @@ export class ShopGame extends Component {
     private preparing = true;
     private waking = false;
     private riding=false;
-    private get owner(){return this.state.branch?this.other:this.state;}
-    private get storefront():Destination {return this.state.branch?'branch':'first';}
+    private get owner(){return this.state.stores[0];}
+    private get storefront():Destination {return storeStops[this.state.storeIndex];}
     private get playerTime(){
         if(this.state.closed)return this.owner.report(this.state.day).returnedAt??closing;
         if(this.waking)return wakeUp;
@@ -101,14 +106,15 @@ export class ShopGame extends Component {
             if(this.modal)this.dismiss();
             this.choosing=false;
             this.waking=false;
-            const shop=to==='first'||to==='branch';
-            if(shop && to!==this.storefront)this.swapStores();
+            const shop=isStoreStop(to);
+            if(shop && to!==this.storefront)this.swapStores(storeStops.indexOf(to));
             this.refreshMoney();
             this.refreshClock();
             this.renderFloor();
             this.checkpoint();
             if(manage)return this.showChain();
             if(focus==='map')return this.menu(true);
+            if(typeof focus==='object' && ('factory' in focus || 'rival' in focus || 'ads' in focus))return this.menu(true,focus);
             if(!shop)this.menu(true,focus ?? (typeof to==='number'?{home:to}:to==='talent'?'list':to));
         };
         if(first.location===to)return arrive();
@@ -131,8 +137,7 @@ export class ShopGame extends Component {
     }
     private keepTrading(until:number){
         const count=this.hours.follow(until,this.state.admitted);
-        const otherCount=this.otherHours?.follow(until,this.other.admitted)??0;
-        this.finishVisits(count,false,otherCount);
+        this.finishVisits(count,false,until);
         this.advanceTrucks(until);
         this.furnishings.draw(this.layout,this.state);
     }
@@ -199,6 +204,12 @@ export class ShopGame extends Component {
         const date=part(this.node,'CalendarButton',53,41,104,80);
         caption(date,'Open',52,69,94,12,'游戏日历 ›','#e5cd98');
         date.on(Node.EventType.TOUCH_END,()=>this.calendar());
+        const assets=part(this.node,'AssetsButton',154,41,96,80);
+        caption(assets,'Open',48,69,94,12,'资产统计 ›','#e5cd98');
+        assets.on(Node.EventType.TOUCH_END,()=>{
+            if(this.modal || this.refill || this.riding)return;
+            this.modal=showAssets(this.node,this.owner,()=>this.dismiss());
+        });
         this.jump = button(this.node, 'Wave', 281, 742, 134, '', () => this.requestJump(), 'accent');
         this.speedButton = button(this.node, 'Speed', 70, 680, 110, '', () => {
             if (this.modal || this.preparing) return;
@@ -207,6 +218,12 @@ export class ShopGame extends Component {
             this.checkpoint();
         });
         this.layoutButton = button(this.node, 'Layout', 70, 680, 110, '装修布局', () => this.decorate(), 'accent');
+        this.refillButton = button(this.node,'RefillAll',290,680,110,'后仓补架',()=>{
+            if(!this.preparing || this.modal || this.refill || !this.state.restockAll())return;
+            this.furnishings.draw(this.layout,this.state);
+            this.refreshRefill();
+            this.checkpoint();
+        },'accent');
         this.investButton = button(this.node, 'Invest', 54, 195, 86, '投资', () => this.requestInvestment(), 'quiet');
         this.createClerk();
         button(this.node, 'Stores', 42, 108, 68, '地图 ›', () => this.menu(true), 'quiet').setScale(1, 0.82, 1);
@@ -214,7 +231,7 @@ export class ShopGame extends Component {
         this.saveWarning = caption(this.node, 'SaveWarning', 180, 108, 218, 13, '', cream);
         const launch = cityLaunch.next;
         cityLaunch.next = undefined;
-        if (launch) this.enterShop(launch.slot, launch.fresh, launch.branch, launch.lease, launch.facility);
+        if (launch) this.enterShop(launch.slot, launch.fresh, launch.store, launch.lease, launch.facility);
         else this.menu();
         game.on(Game.EVENT_HIDE, this.checkpoint, this);
     }
@@ -223,32 +240,32 @@ export class ShopGame extends Component {
         if (this.modal || this.refill) return;
         if (switching) this.checkpoint();
         this.choosing = true;
-        this.modal = shopMenu(this.node, this.walk, (slot, fresh, branch, lease, facility) => {
+        this.modal = shopMenu(this.node, this.walk, (slot, fresh, store, lease, facility) => {
             if(switching && !fresh && (lease?.id??slot)===this.saveId){
                 if(facility)return this.visitFacility(facility);
-                return this.go(branch?'branch':'first');
+                return this.go(store??'first');
             }
             this.dismiss();
-            this.enterShop(slot, fresh, branch, lease, facility);
+            this.enterShop(slot, fresh, store, lease, facility);
         }, switching, () => this.go(this.storefront,undefined,true),
         () => this.go(this.storefront),switching ? this.storageAccess(focus) : undefined);
     }
 
     private storageAccess(focus?:MapFocus): WarehouseAccess {
-        return {waitForClose:!this.preparing && !this.state.closed && this.owner.location!==this.storefront?()=>this.waitForClose():undefined,
-            travel:(to,where)=>this.go(to,where),resident:this.walk[1],time:this.playerTime,first:this.owner, branch:this.state.branch ? this.state : this.other,
+        return {saveId:this.saveId,waitForClose:!this.preparing && !this.state.closed && this.owner.location!==this.storefront?()=>this.waitForClose():undefined,
+            travel:(to,where)=>this.go(to,where),resident:this.walk[1],time:this.playerTime,first:this.owner, branch:this.state.stores[1],
             name:(this.lease?this.lease.name+' · ':'')+shops[format].title,focus,recruit:job=>this.go('talent',job),
-            changed:()=>{
+            changed:(market=false)=>{
                 this.refreshMoney();
                 if(this.preparing){
-                    if(this.owner.location==='school' && this.owner.todayLesson?.course==='marketing')this.prepareHours();
+                    if(market || (this.owner.location==='school' && this.owner.todayLesson?.course==='marketing'))this.prepareHours();
                     this.refreshClock();this.idleTicket();
                 }
                 this.saveProgress();
             }};
     }
 
-    private enterShop(slot: number, fresh: boolean, branch?: boolean, lease?: Listing, facility?:Facility) {
+    private enterShop(slot: number, fresh: boolean, store?:StoreStop, lease?: Listing, facility?:Facility) {
         selectCatalog(Math.max(0, slot));
         this.lease = lease;
         this.saveId = lease?.id ?? slot;
@@ -259,15 +276,17 @@ export class ShopGame extends Component {
         this.paused = false;
         this.preparing = true;
         this.speed = 1;
-        this.other = undefined;
-        this.otherHours = undefined;
         const saved = this.saves.load(sys.localStorage, (p: Progress) => {
             if (lease && p.catalog !== slot) throw Error('铺位店型不匹配');
-            const { state, other } = ShopState.restorePair(p.shop, p.other);
+            const { state, other } = ShopState.restorePair(p.shop, p.other, p.extra);
+            for(const d of state.acquisitions){
+                if(!rivals.some(r=>r.slot===slot && r.name===d.name && r.size===d.size && r.rate===d.rate && r.pedestrians===d.pedestrians))
+                    throw Error('收购档案与地图不匹配');
+            }
             const routes = plan(state.layout ?? defaultLayout(state.expanded, state.site.size), true);
             const visits = checkVisit(p, routes.desks.reduce((sum,d) => sum + d.spots.length, 0));
             if (!p.shop.site && state.site.size) migrateVisits(state.site.size, visits);
-            if (other?.layout) plan(other.layout, true);
+            for(const s of state.stores)if(s!==state && s.layout)plan(s.layout,true);
             for (const d of routes.desks) {
                 if (visits.filter(v => v.desk === d.id && v.stage !== 'exit').length > d.spots.length)
                     throw Error('队伍人数超出过道容量');
@@ -281,39 +300,35 @@ export class ShopGame extends Component {
             }
             // Pre-weekend saves still finish the current day with 50 visitors.
             const hours = ShopHours.restore(p.minutes, state.admitted, p.weekend || p.preparing ? state.day : 1,
-                'arrivals' in p ? p.arrivals : undefined, !p.continuous, state.attraction, p.marketShare);
-            const otherHours = other && state.attraction !== other.attraction
-                ? ShopHours.restore(p.minutes, other.admitted, other.day, p.otherArrivals, false, other.attraction, p.marketShare)
-                : undefined;
+                'arrivals' in p ? p.arrivals : undefined, !p.continuous, state.attraction, p.marketShares?.[state.storeIndex]??p.marketShare);
+            const clocks=state.stores.map(s=>{
+                if(s===state || (!p.extra && !s.acquiredName && !state.acquiredName && !p.otherArrivals && s.attraction===state.attraction))return hours;
+                const saved=s===other?p.otherArrivals:p.extraArrivals;
+                return ShopHours.restore(p.minutes,s.admitted,s.day,saved,false,s.attraction,p.marketShares?.[s.storeIndex]??p.marketShare);
+            });
             if ((state.closed && (!hours.ended || visits.length))
                 || (p.preparing && (state.admitted || p.minutes !== opening))
                 || (!p.preparing && !state.admitted)) throw Error('营业进度不完整');
-            const owner=state.branch?other:state;
+            const owner=state.stores[0];
             if(owner.location!==undefined && ((p.waking && (owner.trips.length || owner.location!==owner.homeIndex))
                 || (!state.closed && !p.preparing && owner.arrival>p.minutes)))throw Error('出行进度与时钟不一致');
-            return { state, other, hours, otherHours, p, visits };
+            return { state, clocks, p, visits };
         });
         if (lease && saved) fresh = false;
         this.waking=fresh || !saved || !!saved.p.waking;
         if (saved && !fresh) {
             this.state = saved.state;
-            this.other = saved.other;
-            this.hours = saved.hours;
-            this.otherHours = saved.otherHours;
+            this.clocks=saved.clocks;
             this.preparing = saved.p.preparing;
             this.paused = saved.p.paused;
             this.speed = saved.p.speed === 2 || saved.p.speed === 3 ? saved.p.speed : 1;
         } else {
             const size = lease?.size ?? Math.max(0, slot);
-            this.state = new ShopState(initialCash, 1, lease
+            const layout=size ? starterLayout(size) : undefined;
+            if(layout)plan(layout);
+            this.state=ShopState.open(lease
                 ? {size, mode:'rent', dailyRate:lease.rate, attraction:neighborhood(lease,format).attraction}
-                : {size, mode:'rent'});
-            if (size) {
-                const layout = starterLayout(size);
-                plan(layout);
-                this.state.applyLayout(layout, 0);
-                for (const sku of skus) this.state.stock[sku].shelf = this.state.shelfCapacity(sku);
-            }
+                : starterSite(size),layout);
         }
         this.owner.startRoute(this.waking?this.owner.homeIndex:this.storefront);
         // Honor the saved timetable once the doors have opened, including old saves.
@@ -328,17 +343,17 @@ export class ShopGame extends Component {
         this.renderFloor();
         if (fresh || saved?.p.suspended) this.checkpoint();
         if (this.state.closed || this.waking) {
-            if(this.waking && this.other && branch!==undefined && this.state.branch!==branch)this.swapStores();
+            if(this.waking && store && this.state.stores[storeStops.indexOf(store)] && store!==this.storefront)this.swapStores(storeStops.indexOf(store));
             this.atHome(facility);
         }else{
             if(this.owner.location!==this.storefront)this.menu(true);
             if(facility)this.visitFacility(facility);
-            else if(this.other && branch!==undefined && this.state.branch!==branch)this.go(branch?'branch':'first');
+            else if(store && store!==this.storefront)this.go(store);
         }
     }
 
     private visitFacility(facility?:Facility) {
-        if(typeof facility==='object')this.go(facility.home,facility);
+        if(typeof facility==='object')this.go('home' in facility?facility.home:this.owner.location,facility);
         else if(facility)this.go(facility);
         else this.go(this.storefront);
     }
@@ -351,16 +366,26 @@ export class ShopGame extends Component {
 
     private atHome(facility?:Facility) {
         if(this.modal)this.dismiss();
+        if(this.owner.gameOver){
+            const {modal,card}=dayCard(this.node,'GameOver',348,'GAME OVER  ·  个人破产');
+            this.modal=modal;
+            caption(card,'Day',163,94,290,20,'第 '+this.owner.day+' 天   ·   信用 '+this.owner.credit);
+            caption(card,'Reason',163,144,290,16,'贷款逾期，已无自有住宅可变现',orange);
+            caption(card,'Debt',163,186,290,16,'本期应还 '+money(this.owner.loan.total)+'   ·   首店现金 '+money(this.owner.cash),ink);
+            caption(card,'End',163,229,290,14,'本局已结束，可回主菜单重新开始',ink);
+            button(card,'Menu',163,292,270,'返回主菜单',()=>{this.dismiss();this.menu();});
+            return;
+        }
         this.modal=part(this.node,'Home',180,390,360,780);
         const leave=facility==='warehouse'?'前往仓库':facility==='talent'?'前往人才市场':
-            typeof facility==='object'?'前往办理住房':facility?'前往'+placeName(facility):'去'+(this.storeName || '门店')+'备货';
+            typeof facility==='object'?('ads' in facility?(facility.promo?'门店促销':'广告投放'):'rival' in facility?'查看收购':'factory' in facility?'查看厂房':'前往办理住房'):facility?'前往'+placeName(facility):'去'+(this.storeName || '门店')+'备货';
         dailyHome(this.modal,this.storageAccess(),leave+' ›',()=>{
             if(this.state.closed)return this.nextMorning();
             this.visitFacility(facility);
         },()=>{
             this.dismiss();
             if(!this.state.closed)return this.reviewArrivals(facility);
-            if(this.other)this.showChain();
+            if(this.hasBranches)this.showChain();
             else this.showSettlement();
         },()=>{
             this.dismiss();
@@ -369,14 +394,14 @@ export class ShopGame extends Component {
     }
 
     private reviewArrivals(facility?:Facility) {
-        const queue=[this.state,this.other].filter(s=>s?.purchases.some(p=>p.wholesale));
+        const queue=this.state.stores.filter(s=>s.purchases.some(p=>p.wholesale));
         const show=()=>{
             const shop=queue.shift();
             if(!shop)return this.atHome(facility);
             this.modal=deliveryCard(this.node,shop.purchases.find(p=>p.wholesale),()=>{
                 this.dismiss();
                 show();
-            },undefined,this.other?(shop.branch?'分店':'首店'):'',!!queue.length);
+            },undefined,this.hasBranches?shop.storeName:'',!!queue.length,shop);
         };
         show();
     }
@@ -385,7 +410,7 @@ export class ShopGame extends Component {
         game.off(Game.EVENT_HIDE, this.checkpoint, this);
     }
 
-    private get storeName() { return this.other ? (this.state.branch ? '分店' : '首店') : ''; }
+    private get storeName() { return this.hasBranches ? this.state.storeName : ''; }
 
     private bindShop(visits?: Visit[]) {
         this.layout = this.state.layout ?? defaultLayout(this.state.expanded, this.state.site.size);
@@ -394,7 +419,7 @@ export class ShopGame extends Component {
         this.routes = plan(this.layout, true);
         this.floor = new ShopFloor(this.state, sku => this.targetShelf(sku), visits, this.routes);
         this.furnishings.draw(this.layout, this.state);
-        this.node.getChildByName('Sign').getComponent(Label).string = (this.lease ? this.lease.name+' · ' : '小满') + shops[format].title + (this.other ? ' · ' + this.storeName : '');
+        this.node.getChildByName('Sign').getComponent(Label).string = (this.lease ? this.lease.name+' · ' : '小满') + shops[format].title + (this.hasBranches ? ' · ' + this.storeName : '');
         this.state.onAutoFill = (sku, count) => {
             if (!this.skipping) {
                 this.transfers.push({ sku, count, path: this.routes.path(this.routes.backroom, this.targetShelf(sku)) });
@@ -402,32 +427,39 @@ export class ShopGame extends Component {
         };
     }
 
-    // Each branch sits in the same district as its first shop. Both use the
-    // same market share, but keep their own location and flooring bonuses.
-    private shareFor(stores: number) {
-        if (this.saveId < 0) return 1;
-        const point = this.lease?.point ?? lot(format,false);
-        return marketAt(destinations(),point,format,this.saveId).share(stores);
+    private shopPoints(){
+        return this.state.stores.map(s=>storePoint(format,this.lease,s.storeIndex,s.acquiredName));
     }
 
-    private prepareHours(share = this.shareFor(this.other ? 2 : 1)) {
-        this.hours = new ShopHours(this.state.day, Math.random, this.state.attraction, share);
-        this.otherHours = this.other && this.other.attraction !== this.state.attraction
-            ? new ShopHours(this.other.day, Math.random, this.other.attraction, share) : undefined;
+    private shares(extra=false){
+        const points=this.shopPoints();
+        if(extra)points.push(storePoint(format,this.lease,points.length));
+        if(this.saveId<0)return points.map(()=>1);
+        // A signed transaction may not yet have been written to the city map.
+        const taken=this.owner.acquisitions.filter(d=>d.status!=='pending');
+        const city=destinations().filter(s=>!s.rival || !taken.some(d=>d.name===s.rival.name));
+        return districtShares(city,format,this.saveId,points);
+    }
+
+    private prepareHours(shares=this.shares()){
+        const stores=this.state.stores;
+        this.clocks=stores.map((s,i)=>new ShopHours(s.day,Math.random,s.attraction,shares[i]));
+        if(stores.length===2 && !stores[1].acquiredName && stores[0].attraction===stores[1].attraction)
+            this.clocks[1]=this.clocks[0];
     }
 
     private branchForecast() {
-        const share = this.shareFor(2);
-        const weekend = isWeekend(this.state.day);
-        const first = dailyVisitors(weekend,this.state.attraction,share);
-        return '预计进店  ·  首店 '+this.hours.arrivals.length+' → '+first+' 人，分店 '+dailyVisitors(weekend,this.state.marketing,share)+' 人';
+        const shares=this.shares(true);
+        const weekend=isWeekend(this.state.day);
+        const before=this.clocks.reduce((n,c)=>n+c.arrivals.length,0);
+        const current=this.state.stores.reduce((n,s,i)=>n+dailyVisitors(weekend,s.attraction,shares[i]),0);
+        return '原店合计 '+before+' → '+current+' 人，新增门店 '+dailyVisitors(weekend,this.state.forecastAttraction(this.state.day,this.state.marketing),shares[shares.length-1])+' 人';
     }
 
-    private swapStores() {
+    private swapStores(index:number) {
         this.finishVisits(this.state.admitted);
         this.state.onAutoFill = undefined;
-        [this.state, this.other] = [this.other, this.state];
-        if (this.otherHours) [this.hours, this.otherHours] = [this.otherHours, this.hours];
+        this.state=this.state.stores[index];
         this.bindShop();
         this.refreshClock();
         this.refreshMoney();
@@ -437,13 +469,17 @@ export class ShopGame extends Component {
 
     private showChain() {
         if (this.modal || this.refill) return;
-        this.modal = chainDialog(this.node, this.state, this.other, action => {
+        this.modal = chainDialog(this.node, this.state, (action,index) => {
             if (action === 'next') return this.atHome();
-            if (action === 'switch')return this.go(this.state.branch?'first':'branch');
+            if (action === 'switch')return this.go(storeStops[index]);
+            if (action === 'school')return this.go('school');
+            if (action === 'talent')return this.go('talent');
             this.dismiss();
             if (action === 'back') return;
-            if (action === 'otherReceipt') this.swapStores();
-            if (action === 'receipt' || action === 'otherReceipt') this.showSettlement();
+            if (action === 'receipt'){
+                if(this.state.storeIndex!==index)this.swapStores(index);
+                return this.showSettlement();
+            }
             if (action === 'manage') {
                 if(!this.state.managed) return this.go('talent',{role:'manager'});
                 if (this.state.setManager(false)) {
@@ -454,14 +490,13 @@ export class ShopGame extends Component {
                 }
                 this.showChain();
             }
-            if (action === 'fund') this.modal = siteDialog(this.node, this.state, site => {
+            if (action === 'fund') this.modal = siteDialog(this.node, this.owner, site => {
                 this.dismiss();
-                const branch = site && this.state.openBranch(site);
+                const branch = site && this.owner.openBranch(site);
                 if (!branch) return this.showChain();
-                this.other = branch;
                 this.prepareHours();
                 this.checkpoint();
-                this.go('branch');
+                this.go(storeStops[branch.storeIndex]);
             }, this.branchForecast());
         });
     }
@@ -472,9 +507,11 @@ export class ShopGame extends Component {
     }
 
     private saveProgress() {
+        const [other,extra]=this.background;
         this.saves.write(sys.localStorage, {
-            catalog: format, marketShare: this.hours.share,
-            otherArrivals: this.otherHours?.arrivals, other: this.other?.snapshot(), speed: this.speed, continuous: true,
+            catalog: format, marketShare: this.hours.share,marketShares:this.clocks.map(c=>c.share),
+            otherArrivals:other && !this.sharedClock?this.clocks[other.storeIndex].arrivals:undefined,other:other?.snapshot(),
+            extra:extra?.snapshot(),extraArrivals:extra?this.clocks[extra.storeIndex].arrivals:undefined,speed: this.speed, continuous: true,
             shop: this.state.snapshot(), minutes: this.hours.exactTime, weekend: this.hours.weekend, paused: this.paused,
             preparing: this.preparing, waking:this.waking, visits: this.floor.visits, arrivals: this.hours.arrivals,
         });
@@ -521,7 +558,14 @@ export class ShopGame extends Component {
         this.summary = caption(ticket, 'Totals', 152, 12, 80, 11, '', green);
     }
 
+    private refreshRefill(){
+        const count=this.preparing ? this.state.refillable : 0;
+        this.refillButton.active=count>0;
+        if(count)this.refillButton.getChildByName('Title').getComponent(Label).string='补架 '+count+' 件';
+    }
+
     private refreshMoney() {
+        this.refreshRefill();
         this.summary.string = '成交 ' + this.state.ledger.length + '   漏单 ' + this.state.missed;
         const hud = this.node.getChildByName('HUD');
         hud.getChildByName('Cash').getComponent(Label).string = money(this.state.cash);
@@ -529,6 +573,7 @@ export class ShopGame extends Component {
     }
 
     private refreshClock() {
+        this.refreshRefill();
         this.layoutButton.active = this.preparing;
         this.speedButton.active = !this.preparing;
         this.speedButton.getChildByName('Title').getComponent(Label).string = '倍速  ' + this.speed + '×';
@@ -547,7 +592,7 @@ export class ShopGame extends Component {
         this.modal = investmentDialog(this.node, this.state, this.walk[37], option => {
             this.dismiss();
             if (!option || !this.preparing) return;
-            if(option==='clerk') return this.go('talent',{role:'clerk',branch:this.state.branch});
+            if(option==='clerk') return this.go('talent',{role:'clerk',store:this.state.storeIndex});
             const changed = option === 'cancel' ? this.state.cancelClerk() : this.state.invest(option);
             if (!changed) return;
             this.bindShop();
@@ -615,8 +660,8 @@ export class ShopGame extends Component {
         if (this.modal || this.refill || this.hours.ended) return;
         if (this.preparing) {
             if (this.routes.needsEdit) return this.decorate();
-            const share = this.shareFor(this.other ? 2 : 1);
-            if (share !== this.hours.share) this.prepareHours(share);
+            const shares=this.shares();
+            if(shares.some((share,i)=>share!==this.clocks[i].share))this.prepareHours(shares);
             const start=Math.max(opening,this.playerTime);
             this.preparing = false;
             this.furnishings.setPreparing(false);
@@ -625,10 +670,10 @@ export class ShopGame extends Component {
                 const late=(shop:ShopState,hours:ShopHours,intro:Sku[])=>{
                     hours.follow(start,0);
                     while(hours.nextTime(shop.admitted)<start)
-                        shop.missBeforeOpening(requestFor(shop.day,shop.admitted,intro));
+                        shop.missBeforeOpening(shop.request(shop.admitted,intro));
                 };
                 late(this.state,this.hours,this.introductions);
-                if(this.other)late(this.other,this.otherHours??this.hours,[]);
+                for(const s of this.background)late(s,this.clocks[s.storeIndex],[]);
             }
             this.refreshClock();
             this.advanceTrucks(start);
@@ -641,8 +686,7 @@ export class ShopGame extends Component {
             return;
         }
         this.finishVisits(this.hours.waveEndCount,true);
-        if (this.otherHours) this.otherHours.skip();
-        this.hours.skip();
+        new Set(this.clocks).forEach(clock=>clock.skip());
         this.renderFloor();
         this.refreshClock();
         if (this.hours.ended) this.closeShop();
@@ -657,7 +701,7 @@ export class ShopGame extends Component {
 
     private closeShop() {
         const report = this.state.closeDay();
-        if (!report || (this.other && !this.other.closeDay())) throw new Error('仍有顾客未结算');
+        if (!report || this.background.some(s=>!s.closeDay())) throw new Error('仍有顾客未结算');
         this.refreshClock();
         this.refreshMoney();
         this.checkpoint();
@@ -665,7 +709,7 @@ export class ShopGame extends Component {
     }
 
     private finishReceipt() {
-        if (!this.other) return this.atHome();
+        if (!this.hasBranches) return this.atHome();
         this.dismiss();
         this.showChain();
     }
@@ -708,13 +752,14 @@ export class ShopGame extends Component {
             if (!this.state.cancelWholesale()) return;
             this.checkpoint();
             this.showWeek(this.state.day, false);
-        }, this.storeName);
+        }, this.storeName,false,this.state);
     }
 
     private nextMorning() {
-        if(!this.state.canStartTomorrow || (this.other && !this.other.canStartTomorrow))return;
-        if (!this.state.nextDay() || (this.other && !this.other.nextDay())) throw Error('门店未完成结账');
+        if(this.state.stores.some(s=>!s.canStartTomorrow))return;
+        if (this.state.stores.some(s=>!s.nextDay())) throw Error('门店未完成结账');
         this.dismiss();
+        const bulletin=this.owner.startMarketWeek() && this.owner.television;
         this.prepareHours();
         this.preparing = true;
         this.waking = true;
@@ -727,7 +772,11 @@ export class ShopGame extends Component {
         this.refreshClock();
         this.refreshMoney();
         this.checkpoint();
-        this.atHome();
+        if(bulletin){
+            this.modal=part(this.node,'MondayNews',180,390,360,780);
+            homeBackdrop(this.modal,false);
+            marketBulletin(this.modal,this.owner,this.owner.day,'起床，开始新的一周',()=>this.atHome());
+        }else this.atHome();
     }
 
     private idleTicket() {
@@ -766,29 +815,45 @@ export class ShopGame extends Component {
 
     private begin() {
         const index = this.state.admitted;
-        const sku = requestFor(this.state.day, index, this.introductions);
-        if (this.other && !this.otherHours) this.other.serve(requestFor(this.other.day, index, []));
+        const sku = this.state.request(index, this.introductions);
+        if (this.sharedClock) this.background[0].serve(this.background[0].request(index, []));
         if (this.skipping) this.state.serve(sku);
         else this.floor.enter(sku);
     }
 
     private advanceTrucks(time:number) {
         if (!this.state.vehicles.length) return false;
-        const shops=this.state.branch?[this.other,this.state]:this.other?[this.state,this.other]:[this.state];
+        const shops=this.state.stores;
         return advanceFleet({shops,depot:warehousePoint,models:vehicleTypes,volume,
-            sites:[this.lease?.point ?? lot(format,false),this.lease?.branch ?? lot(format,true)]},time);
+            sites:this.shopPoints()},time);
     }
 
-    private serveBackground() {
-        if (!this.otherHours) return false;
-        const other = this.other;
-        const end = this.otherHours.follow(this.hours.exactTime, other.admitted);
+    // Dispatches and customers from all shops share a single event timeline.
+    private processArrivals(activeEnd:number,skipWave:boolean,until?:number) {
+        const targets=this.state.stores.map((shop,i)=>{
+            const clock=this.clocks[i];
+            const end=shop===this.state?activeEnd:this.sharedClock?0:skipWave?clock.waveEndCount:
+                until===undefined?0:clock.follow(until,shop.admitted);
+            return {shop,clock,end};
+        });
         let moved=false;
-        while (other.admitted < end) {
-            if(this.advanceTrucks(this.otherHours.nextTime(other.admitted))) moved=true;
-            other.serve(requestFor(other.day, other.admitted, []));
+        for(;;){
+            let next:ShopState, time=Infinity;
+            for(const {shop,clock,end} of targets){
+                if(shop.admitted>=end)continue;
+                const at=clock.nextTime(shop.admitted);
+                if(at<time){next=shop;time=at;}
+            }
+            if(!next)break;
+            if(this.advanceTrucks(time))moved=true;
+            if(next===this.state)this.begin();
+            else next.serve(next.request(next.admitted,[]));
         }
         return moved;
+    }
+    private serveBackground() {
+        if(this.clocks.length===1 || this.sharedClock)return false;
+        return this.processArrivals(this.state.admitted,false,this.hours.exactTime);
     }
 
     private step(dt: number) {
@@ -808,21 +873,13 @@ export class ShopGame extends Component {
         return changed;
     }
 
-    private finishVisits(endCount: number, skipWave=false, otherEnd=0) {
+    private finishVisits(endCount: number, skipWave=false, until?:number) {
         this.transfers.length = this.walkTime = 0;
         this.clerk.active = false;
         this.skipping = true;
         try {
             this.floor.settleAll();
-            // Interleave both arrival streams with dispatch and unloading.
-            const backgroundEnd=skipWave && this.otherHours ? this.otherHours.waveEndCount : otherEnd;
-            while (this.state.admitted<endCount || (this.other && this.other.admitted<backgroundEnd)) {
-                const active=this.state.admitted<endCount ? this.hours.nextTime(this.state.admitted) : Infinity;
-                const other=this.other && this.other.admitted<backgroundEnd ? this.otherHours.nextTime(this.other.admitted) : Infinity;
-                this.advanceTrucks(Math.min(active,other));
-                if(other<active) this.other.serve(requestFor(this.other.day,this.other.admitted,[]));
-                else this.begin();
-            }
+            this.processArrivals(endCount,skipWave,until);
             if(skipWave) this.advanceTrucks(this.hours.wave.end);
         } finally {
             this.skipping = false;
@@ -867,7 +924,7 @@ export class ShopGame extends Component {
             if (v.stage === 'wait') this.say(view, '还有' + item.name + '吗？');
             if (v.stage === 'pick') this.say(view, item.name + ' −1');
             if (v.stage === 'miss') this.say(view, this.state.shelfCapacity(v.sku) ? '下次再来' : '没卖' + item.name + '了');
-            if (v.stage === 'pay') this.say(view, '+' + money(item.price));
+            if (v.stage === 'pay') this.say(view, '+' + money(this.state.unitPrice(v.sku)));
         }
         this.animateShoppers();
         this.refreshTicket();
@@ -884,13 +941,13 @@ export class ShopGame extends Component {
         this.ticketValue.string = '挑选中';
         if (v.stage === 'wait') this.ticketValue.string = this.state.stock[v.sku].backroom
             ? '等补货 ' + Math.ceil(v.seconds - v.elapsed) + ' 秒' : '后仓无货';
-        if (v.stage === 'pick' || v.stage === 'carry' || v.stage === 'queue') this.ticketValue.string = '待付 ' + money(item.price);
-        if (v.stage === 'checkout') this.ticketValue.string = '结账中 ' + money(item.price);
+        if (v.stage === 'pick' || v.stage === 'carry' || v.stage === 'queue') this.ticketValue.string = '待付 ' + money(this.state.unitPrice(v.sku));
+        if (v.stage === 'checkout') this.ticketValue.string = '结账中 ' + money(this.state.unitPrice(v.sku));
         if (v.stage === 'miss' || v.stage === 'pay' || v.stage === 'exit') {
             const sale = this.state.ledger.find(s => s.id === v.id);
             if (sale) {
                 this.ticketLine.string = '实收 ' + money(sale.price);
-                this.ticketValue.string = '毛利 +' + money(sale.price - sale.cost);
+                this.ticketValue.string = '毛利 ' + money(sale.price - sale.cost);
             } else this.ticketValue.string = '漏单 · 未收款';
         }
     }
@@ -1002,6 +1059,7 @@ export class ShopGame extends Component {
                 this.checkpoint();
             },
             onRestock: (sku, count) => {
+                this.refreshRefill();
                 const before = this.state.stock[sku].shelf - count;
                 this.redirectAfterRefill();
                 this.refill = { sku, shown: before, time: 0.12 };

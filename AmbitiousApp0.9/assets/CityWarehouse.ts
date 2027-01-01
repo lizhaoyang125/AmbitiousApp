@@ -1,13 +1,13 @@
 import { Label, Node, SpriteFrame } from 'cc';
 import type { Facility, OpenShop, Store } from './CityMarket';
-import { Destination, ShopState, shops, homes, Warehouse, warehouseTypes, skus, products, volume } from './ShopState';
+import { Destination, ShopState, shops, factorySites, homes, Warehouse, warehouseTypes, skus, products, volume } from './ShopState';
 import { button, caption, cream, green, ink, money, paint, part, styleButton } from './ShopUI';
 import { showFleet } from './CityFleet';
 import { dayCard } from './ShopDayUI';
 
-export type Job = { role:'clerk'|'manager'|'driver'; branch?:boolean; bay?:number };
-export type MapFocus=Job|'school'|'dealer'|'trucks'|'map'|'list'|{home:number}|'room'|'warehouse'|'community'|'wholesale'|'trade';
-export type WarehouseAccess = { waitForClose?:()=>void; preview?:boolean; travel:(to:Destination,focus?:MapFocus)=>void; resident:SpriteFrame; name:string; recruit:(job:Job)=>void; focus?:MapFocus; time:number; first: ShopState; branch?: ShopState; changed: () => void };
+export type Job = { role:'clerk'|'manager'|'driver'; store?:number; bay?:number };
+export type MapFocus=Job|{ads:true;promo?:boolean}|{rival:string}|'school'|'dealer'|'trucks'|'map'|'list'|{home:number}|{factory:number}|'room'|'warehouse'|'community'|'wholesale'|'trade';
+export type WarehouseAccess = { saveId?:number; waitForClose?:()=>void; preview?:boolean; travel:(to:Destination,focus?:MapFocus)=>void; resident:SpriteFrame; name:string; recruit:(job:Job)=>void; focus?:MapFocus; time:number; first: ShopState; branch?: ShopState; changed: (market?:boolean) => void };
 
 export function warehouseBuilding(parent:Node,x:number,y:number) {
     const b=paint(part(parent,'WarehouseBuilding',x,y,160,128));
@@ -34,28 +34,31 @@ export function warehouseBuilding(parent:Node,x:number,y:number) {
 }
 
 // A visit from the title map has no active ledger yet.
-export function chooseFacilityShop(root:Node,stores:Store[],open:OpenShop,facility:Facility='warehouse') {
-    const talent=facility==='talent', housing=typeof facility==='object';
+export function chooseFacilityShop(root:Node,stores:Store[],open:OpenShop,facility:Exclude<Facility,{rival:string}>='warehouse') {
+    const talent=facility==='talent', housing=typeof facility==='object' && 'home' in facility;
+    const ads=typeof facility==='object' && 'ads' in facility;
+    const factory=typeof facility==='object' && 'factory' in facility;
     const source=facility==='wholesale' || facility==='trade' || facility==='community';
     const dealer=facility==='dealer', school=facility==='school';
-    const title=school?'培训学校':dealer?'汽车销售中心':source?'供货点':housing?homes[facility.home].name:talent?'人才市场':'城市仓库';
-    const choices=stores.filter(s=>!s.rival && !s.branch && s.slot>=0);
+    const promo=ads && facility.promo;
+    const title=promo?'门店促销':ads?'广告公司':factory?factorySites[facility.factory].name:school?'培训学校':dealer?'汽车销售中心':source?'供货点':housing?homes[facility.home].name:talent?'人才市场':'城市仓库';
+    const choices=stores.filter(s=>!s.retired && !s.rival && !s.branch && s.slot>=0);
     const height=188+choices.length*46;
     const {modal,card}=dayCard(root,'Warehouse',height,title+' · 选择门店');
     const close=()=>{modal.active=false;modal.destroy();};
-    caption(card,'Guide',163,80,302,14,school?'每个存档内，首店和分店共享技能':dealer?'首店支付车款，首店与分店共用车辆':source?'选择出行存档，车费由首店支付':housing?'选择经营存档，房款和房租由首店支付':talent?'选择要招聘的门店，首店和分店共用名额':'从首店账户支付，分店共用同一座仓库',ink);
-    caption(card,'Timing',163,104,300,13,school?'每天开门前可上课一小时':dealer?'私家车停住宅车库，配送车停仓库':source?'可到现场签约，也可通过家用电话办理':housing?'开门前可租买住宅或搬家':talent?'可聘理货员、店长和配送司机':'开门备货时可租买仓库和调拨库存',ink);
+    caption(card,'Guide',163,80,302,14,promo?'选择经营存档，再指定促销门店和商品':ads?'选择经营存档，再指定要宣传的门店':factory?'每座工厂占 1 个企业名额，费用由首店支付':school?'每个存档内，首店和分店共享技能':dealer?'首店支付车款，首店与分店共用车辆':source?'选择出行存档，车费由首店支付':housing?'选择经营存档，房款和房租由首店支付':talent?'选择要招聘的门店，首店和分店共用名额':'从首店账户支付，分店共用同一座仓库',ink);
+    caption(card,'Timing',163,104,300,13,promo?'开门前当日生效，营业中预约次日生效':ads?'广告费从宣传门店扣除，每家店独立投放':factory?'选择存档后查看剩余名额，再确认开办':school?'每天开门前可上课一小时':dealer?'私家车停住宅车库，配送车停仓库':source?'可到现场签约，也可通过家用电话办理':housing?'开门前可租买住宅或搬家':talent?'可聘理货员、店长和配送司机':'开门备货时可租买仓库和调拨库存',ink);
     choices.forEach((s,i)=>{
         const name=(s.lease?s.lease.name+' · ':'小满')+shops[s.slot].title;
-        const status=s.lockedShare!==undefined?'已开门':s.suspended?'复业并进入':!s.save?'开新店':school?'前往学校':dealer?'前往车行':source?'前往供货点':housing?'办理住房':talent?'招聘员工':s.save.warehouse?'管理仓库':'租买仓库';
+        const status=s.lockedShare!==undefined && !ads?'已开门':s.suspended?'复业并进入':!s.save?'开新店':promo?'安排促销':ads?'投放广告':factory?'查看厂房':school?'前往学校':dealer?'前往车行':source?'前往供货点':housing?'办理住房':talent?'招聘员工':s.save.warehouse?'管理仓库':'租买仓库';
         button(card,'Shop'+i,163,140+46*i,290,name+'    '+status,()=>{
-            if(s.lockedShare!==undefined)return;
+            if(s.lockedShare!==undefined && !ads)return;
             close();
-            open(s.slot,!s.save,false,s.lease,facility);
-        },s.lockedShare!==undefined?'disabled':s.save?'primary':'quiet');
+            open(s.slot,!s.save,'first',s.lease,facility);
+        },s.lockedShare!==undefined && !ads?'disabled':s.save?'primary':'quiet');
     });
-    button(card,'Back',talent||housing||source||dealer||school?163:82,height-33,talent||housing||source||dealer||school?280:136,'返回地图',close,'quiet');
-    if(!talent && !housing && !source && !dealer && !school)button(card,'Browse',237,height-33,144,'先看仓型',()=>{
+    button(card,'Back',ads||factory||talent||housing||source||dealer||school?163:82,height-33,ads||factory||talent||housing||source||dealer||school?280:136,'返回地图',close,'quiet');
+    if(!ads && !factory && !talent && !housing && !source && !dealer && !school)button(card,'Browse',237,height-33,144,'先看仓型',()=>{
         close();showWarehouse(root,undefined,()=>chooseFacilityShop(root,stores,open));
     });
 }
@@ -121,7 +124,8 @@ export function showWarehouse(root:Node,access?:WarehouseAccess, onClose?:()=>vo
         caption(card,'Capacity',163,118,292,17,'已用容量 '+first.warehouseUsed+' / '+t.capacity+'    可用 '+first.warehouseFree);
         caption(card,'Reserved',163,146,290,14,'在途预留 '+first.warehouseReserved+'   ·   库存成本 '+money(skus.reduce((n,k)=>n+first.warehouseValue(k),0)),ink);
         if (access.branch) {
-            [first,access.branch].forEach((s,i)=>button(card,'Store'+i,88+i*150,195,142,(i?'分店 ':'首店 ')+s.occupied+'/'+s.capacity,()=>{
+            const width=300/first.storeCount;
+            first.stores.forEach((s,i)=>button(card,'Store'+i,13+width*(i+.5),195,width-6,s.storeName+' '+s.occupied+'/'+s.capacity,()=>{
                 shop=s;quantity=1;inventory();
             },s===shop?'primary':'quiet'));
         } else caption(card,'Backroom',163,194,300,15,'门店后仓 '+shop.occupied+' / '+shop.capacity+' 件');
@@ -165,6 +169,11 @@ export function showWarehouse(root:Node,access?:WarehouseAccess, onClose?:()=>vo
             const leave=button(card,'Release',236,628,146,'退租仓库',()=>{
                 if(first.vehicles.some(Boolean)) {
                     hint.string='请先解聘司机并将车辆移出车位';
+                    return;
+                }
+                const booking=first.stores.find(s=>s.supplyBooking?.order.toWarehouse);
+                if(booking){
+                    hint.string='请先取消'+booking.storeName+'的仓库送货预约';
                     return;
                 }
                 if(first.warehouseUsed || first.warehouseReserved) {

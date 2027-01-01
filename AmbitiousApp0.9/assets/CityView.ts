@@ -62,6 +62,17 @@ export interface Listing {
     attraction: number;
 }
 
+// Permanent sites in the same district as each original lease. The two
+// full northern blocks use the last row just above the avenue.
+export function thirdLot(slot:number,lease?:Listing):Position{
+    const lots:Record<number,Position>={
+        0:{x:-120,y:-791},1:{x:120,y:-948},2:{x:-120,y:791},3:{x:120,y:791},
+        101:{x:-840,y:-791},102:{x:-360,y:-948},103:{x:360,y:-948},
+        104:{x:840,y:-791},105:{x:-840,y:791},106:{x:-360,y:589},107:{x:840,y:791},
+    };
+    return lots[lease?.id??slot];
+}
+
 export const listings: Listing[] = [
     {id:101, name:'南巷口', point:{x:-600,y:-387}, branch:{x:-600,y:-791}, size:0, rate:38, pedestrians:680, attraction:8},
     {id:102, name:'石桥街', point:{x:-360,y:-185}, branch:{x:-360,y:-791}, size:0, rate:56, pedestrians:480, attraction:0},
@@ -111,11 +122,27 @@ export function marketAt<T extends Business>(stores: readonly T[], point: Positi
     return { zone, demand, rivals, own, count, share };
 }
 
+// A converted store stays at the seller's address, including across save reloads.
+export function storePoint(slot:number,lease:Listing|undefined,index:number,acquiredName?:string){
+    if(acquiredName){
+        const target=rivals.find(r=>r.name===acquiredName && r.slot===slot);
+        if(!target)throw Error('收购店址无效');
+        return target.point;
+    }
+    return index===2?thirdLot(slot,lease):index===1?lease?.branch??lot(slot,true):lease?.point??lot(slot,false);
+}
+
+export function districtShares(stores:readonly Business[],slot:number,saveId:number,points:Position[]){
+    const zones=points.map(districtAt);
+    return points.map((p,i)=>marketAt(stores,p,slot,saveId).share(zones.filter(z=>z===zones[i]).length));
+}
+
 // One residential complex per district, in the same order as the housing catalog.
 export const homePoints:Position[]=[
     {x:-840,y:-387},{x:-360,y:-387},{x:360,y:-387},
     {x:120,y:589},{x:840,y:387},{x:840,y:-387},
 ];
+export const agencyPoint={x:-360,y:791};
 export const schoolPoint = {x:120,y:-589};
 export const dealerPoint = {x:-120,y:589};
 export const talentPoint = {x:360,y:387};
@@ -142,6 +169,7 @@ export function neighborhood(lease:Listing,slot:number) {
 }
 
 export class CityView {
+    northMargin=0;
     zoom = defaultZoom;
     offset = { x: 0, y: 0 };
 
@@ -153,12 +181,19 @@ export class CityView {
     move(x: number, y: number) {
         const half = citySize * this.zoom / 2;
         const clamp = (v: number, limit: number) => Math.max(-limit, Math.min(limit, v));
-        this.offset = { x: clamp(x, half - mapCenter.x), y: clamp(y, half - mapCenter.y) };
+        this.offset = { x: clamp(x, half - mapCenter.x), y: Math.max(mapCenter.y-half,Math.min(y,half-mapCenter.y+this.northMargin)) };
     }
 
     world(p: Position): Position {
         return { x: (p.x - mapCenter.x - this.offset.x) / this.zoom,
                  y: (p.y - mapCenter.y - this.offset.y) / this.zoom };
+    }
+
+    // Keep the chosen lot above the confirmation card even near the southern map edge.
+    focusFactory(point:Position) {
+        const targetY=200;
+        this.zoom=Math.max(.8,(2*mapCenter.y-targetY)/(citySize/2-point.y));
+        this.move(-point.x*this.zoom,targetY-mapCenter.y-point.y*this.zoom);
     }
 
     focus(district: District) {

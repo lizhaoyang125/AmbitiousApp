@@ -4,7 +4,8 @@ import { dailyVisitors, isWeekend } from './ShopHours';
 import { area, finishes, FloorLevel, Point, canAdd, commitLayout, copyLayout, defaultLayout, fixture, footprint, grid, isRack, Kind,
     Layout, plan, priceOf, quote, resetLayout, sizes, upgradePrices } from './ShopLayout';
 import { Furnishings } from './ShopFurnishings';
-import { levelCapacity, products, ShopState, skus } from './ShopState';
+import { displayName } from './ShopDisplay';
+import { format, levelCapacity, products, ShopState, skus } from './ShopState';
 import { button, caption, cream, green, ink, money, orange, paint, part, styleButton } from './ShopUI';
 
 export function editLayout(root: Node, shop: ShopState, start: Point, finish: (savedView?: Point) => void, marketShare = 1) {
@@ -31,7 +32,11 @@ export function editLayout(root: Node, shop: ShopState, start: Point, finish: (s
     viewport.pan(start.x, start.y);
     let index = start.x || start.y ? -1 : draft.fixtures.findIndex(f => !f.stored);
     let valid = true;
-    const desc = (kind: Kind) => kind === 'counter' ? '收银台' : kind === 'plant' ? '盆栽' : products[shop.shelfProduct(kind)].name + '架';
+    const desc = (kind: Kind) => {
+        if(!isRack(kind))return kind==='counter'?'收银台':'盆栽';
+        const sku=shop.shelfProduct(kind);
+        return products[sku].name+' '+displayName(format,sku);
+    };
     const title = (n: Node, text: string) => n.getChildByName('Title').getComponent(Label).string = text;
     function remember() {
         history.push({ layout: copyLayout(draft), index });
@@ -202,7 +207,7 @@ export function editLayout(root: Node, shop: ShopState, start: Point, finish: (s
             caption(row,'Name',131,23,108,17,name,i<installed?'#887e71':green);
             caption(row,'Price',243,23,100,16,status,i>installed ? orange : ink);
             caption(row,'Bonus',187,51,218,14, '吸引力 +' + i*10 + '%    今日预计 ' +
-                dailyVisitors(isWeekend(shop.day),(shop.site.attraction ?? 0)+shop.marketing+i*10,marketShare) + ' 人',ink);
+                dailyVisitors(isWeekend(shop.day),shop.attractionWithFloor(i),marketShare) + ' 人',ink);
             caption(row,'Select',187,76,218,13,i===selected?'当前选择':i<installed?'':i===installed?'恢复原样':
                 money(rate) + ' / ㎡    点击预览 ›',green);
             if (i>=installed) row.on(Node.EventType.TOUCH_END,()=>{
@@ -245,7 +250,7 @@ export function editLayout(root: Node, shop: ShopState, start: Point, finish: (s
         const kinds: Kind[] = [...skus, 'counter', 'plant'];
         kinds.forEach((kind, i) => {
             const ok = canAdd(draft, kind);
-            const label = kind === 'cola' && shop.shelfProduct('cola') === 'water' ? '可乐区水架' : desc(kind);
+            const label = kind === 'cola' && shop.shelfProduct('cola') === 'water' ? products.cola.name+'区 · '+products.water.name : desc(kind);
             button(sheet, 'Buy_' + kind, 101 + (i%2)*158, 228 + Math.floor(i/2)*50, 148,
                 label + (ok ? ' ' + money(priceOf(kind)) : ' · 已满'), () => add(kind), ok ? 'primary' : 'disabled');
         });

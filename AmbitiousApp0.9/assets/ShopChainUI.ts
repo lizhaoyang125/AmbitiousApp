@@ -5,15 +5,15 @@ import { area, sizes } from './ShopLayout';
 import { dayCard } from './ShopDayUI';
 import { button, caption, cream, green, ink, money, orange, paint, part, styleButton } from './ShopUI';
 
-type Action = 'back' | 'manage' | 'fund' | 'switch' | 'receipt' | 'otherReceipt' | 'next';
-type Choose = (action: Action) => void;
+type Action = 'back' | 'manage' | 'fund' | 'switch' | 'receipt' | 'next' | 'school' | 'talent';
+type Choose = (action: Action,index?:number) => void;
 
 function description(shop: ShopState) {
     return tenureNames[shop.site.mode] + ' ' + area(shop.site.size) + '㎡';
 }
 
 export function siteDialog(root: Node, first: ShopState | undefined, choose: (site?: Site) => void, forecast?: string) {
-    const { modal, card, box } = dayCard(root, 'ChooseSite', 676, first ? '开设分店  ·  选择店面' : '小满便利店  ·  选择首店');
+    const { modal, card, box } = dayCard(root, 'ChooseSite', 676, first ? '开设第 '+(first.storeCount+1)+' 家店  ·  选择店面' : '小满便利店  ·  选择首店');
     let mode: Tenure = 'rent';
     let size = 0;
     const cash = first ? first.cash : initialCash;
@@ -36,12 +36,12 @@ export function siteDialog(root: Node, first: ShopState | undefined, choose: (si
     caption(card, 'Cash', 163, 483, 288, 15, (first ? '首店现金  ' : '启动资金  ') + money(cash));
     const costs = caption(card, 'Costs', 163, 510, 288, 13, '', ink);
     const after = caption(card, 'After', 163, 537, 288, 16, '', orange);
-    caption(card, 'Lock', 163, 579, 302, 14, first ? '面积固定，首店持续托管并预留当日租金' : '确认后面积固定，装修时可自由摆放设施', ink);
+    caption(card, 'Lock', 163, 579, 302, 14, first ? '企业名额剩 '+first.enterprises.remaining+' → '+(first.enterprises.remaining-1)+' 个   ·   首店持续托管' : '确认后面积固定，装修时可自由摆放设施', ink);
     if (first) button(card, 'Cancel', 79, 626, 124, '返回', () => choose(), 'quiet');
     const due = () => (first ? branchFunding : 0) + siteTerms({ size, mode }).upfront;
     const gap = () => due() + (first?.fixedFees ?? 0) - cash;
     const confirm = button(card, 'Confirm', first ? 229 : 163, 626, first ? 158 : 294, '', () => {
-        if (gap() <= 0) choose({ size, mode });
+        if (modal.activeInHierarchy && gap()<=0 && !first?.branchIssue({size,mode}))choose({ size, mode });
     });
     function render() {
         tabs.forEach((tab, i) => styleButton(tab, modes[i] === mode ? 'primary' : 'quiet'));
@@ -67,69 +67,80 @@ export function siteDialog(root: Node, first: ShopState | undefined, choose: (si
     return modal;
 }
 
-export function chainDialog(root: Node, current: ShopState, other: ShopState | undefined, choose: Choose) {
-    const first = current.branch ? other : current;
-    const branch = current.branch ? current : other;
-    const day = first.day;
-    const closed = first.closed;
-    const { modal, card, box } = dayCard(root, 'Chain', 640,
-        '第 ' + day + ' 天  ·  ' + weekday(day) + (closed ? '  ·  打烊总览' : '  ·  门店管理'));
-    if (!branch) {
-        box(14, 70, 298, 80, '#e0e8cb');
-        caption(card, 'Status', 163, 93, 288, 18, '首店  ·  ' + description(first) + '  ·  ' + (first.managed ? '店长托管' : first.wages ? '理货员在岗' : '自主经营'));
-        caption(card, 'Cash', 163, 127, 288, 16, '可用现金 ' + money(first.cash) + '    今日工资 ' + money(first.payroll), ink);
-        caption(card, 'Manager', 163, 187, 294, 18, '店长托管    每天 ' + money(managerWage));
-        caption(card, 'Work', 163, 222, 294, 15, '自动上架，顾客所需商品库存不足 3 件时', ink);
-        caption(card, 'Purchase', 163, 249, 294, 15, '预留租金，按现金和仓位最多进 6 件', ink);
-        caption(card, 'Pay', 163, 276, 294, 14, '接替理货员，工资不叠加，开分店前可解聘', ink);
-        const locked = first.skill('management').level<2 ? '企业管理 2 级开放托管' : !first.canManage ? '请在开门前安排店长'
-            : first.cash + first.wages < managerWage ? '现金不足' : '';
-        button(card, 'ManagerAction', 163, 321, 274, locked || (first.managed ? '解除托管' : '到人才市场聘店长 ›'),
-            () => { if (!locked) choose('manage'); }, locked ? 'disabled' : first.managed ? 'quiet' : 'primary');
-        box(14, 361, 298, 1, '#ba9669');
-        caption(card, 'Branch', 163, 394, 294, 18, '第二家店    最低拨款 ' + money(branchFunding));
-        caption(card, 'Cost', 163, 429, 294, 15, '含开店费、首批库存和 ' + money(branchCash) + ' 分店现金', ink);
-        const gap = branchFunding + first.fixedFees - first.cash;
-        caption(card, 'Rule', 163, 457, 294, 14, '首店预留费用 ' + money(first.fixedFees) + '，开分店后持续托管', ink);
-        const reason = !first.managed ? '请先聘请店长' : !first.canManage ? '请在开门前办理' : gap > 0 ? '还差 ' + money(gap) : '';
-        button(card, 'Fund', 163, 509, 274, reason || '选择分店面积 ›', () => { if (!reason) choose('fund'); }, reason ? 'disabled' : 'accent');
-        button(card, 'Back', 163, 591, 274, '返回首店', () => choose('back'), 'quiet');
-        return modal;
-    }
-    const columns = [53, 125, 197, 271];
-    const values = [chainTotals(first), chainTotals(branch), chainTotals(first, branch)];
-    const rows: [string, keyof typeof values[0]][] = [
-        ['现金', 'cash'], ['库存货值', 'inventory'], ['成交', 'sold'], ['漏单', 'missed'], ['收入', 'revenue'],
-        ['进货', 'spending'], ['毛利', 'gross'], ['工资', 'wages'], ['场地费', 'rent'], [closed ? '利润' : '预计利润', 'profit'],
-    ];
-    box(13, 68, 300, 32, green);
-    ['今日', '首店', '分店', '合计'].forEach((name, i) => caption(card, 'Head' + i, columns[i], 84, 70, 15, name, cream));
-    rows.forEach(([name, key], i) => {
-        const y = 117 + i * 29;
-        if (i % 2 === 0 || key === 'profit') box(13, y - 14, 300, 28, key === 'profit' ? '#e0e8cb' : '#f6e9c6');
-        caption(card, 'Row' + i, columns[0], y, 72, 14, name, ink);
-        values.forEach((v, j) => {
-            const n = v[key];
-            caption(card, key + j, columns[j + 1], y, 70, 15, key === 'sold' || key === 'missed' ? String(n) : money(n),
-                n < 0 || (key === 'missed' && n > 0) ? orange : green);
+export function chainDialog(root:Node,current:ShopState,choose:Choose){
+    const stores=current.stores,first=stores[0],closed=first.closed;
+    const {modal,card,box}=dayCard(root,'Chain',708,
+        '第 '+first.day+' 天  ·  '+weekday(first.day)+(closed?'  ·  打烊总览':'  ·  企业管理'));
+    const company=first.enterprises,hr=first.workforce;
+    const meter=(x:number,title:string,q:typeof company|typeof hr)=>{
+        const free=q.remaining>0;
+        box(x,67,145,105,free?'#e0ebcf':'#f4e4bf');
+        caption(card,title,x+72,85,140,15,title+'   '+q.count+' / '+q.limit);
+        caption(card,title+'Left',x+72,110,140,14,q.level+' 级   ·   余 '+q.remaining+(title==='企业'?' 家':' 人'),free?green:orange);
+        box(x+10,129,125,5,'#cbbd9c');
+        box(x+10,129,q.next?Math.round(125*q.experience/q.next):125,5,free?'#488768':'#d38436');
+        caption(card,title+'XP',x+72,151,139,13,q.next?q.experience+' / '+q.next+' 经验':'已达最高等级',ink);
+    };
+    meter(15,'企业',company);
+    meter(166,'员工',hr);
+    const drivers=first.vehicles.filter(v=>v?.driver).length;
+    caption(card,'Breakdown',163,193,305,14,'门店 '+stores.length+' 家  ·  工厂 '+company.factories+' 座  ·  店员及店长 '+(hr.count-drivers)+' 人  ·  司机 '+drivers+' 人',ink);
+    if(stores.length===1){
+        box(14,216,298,78,'#f3e8ce');
+        caption(card,'Status',163,239,281,17,'首店  ·  '+description(first)+'  ·  '+(first.managed?'店长托管':first.wages?'理货员在岗':'自主经营'));
+        caption(card,'Cash',163,270,290,15,'现金 '+money(first.cash)+'   ·   今日工资 '+money(first.payroll),ink);
+        caption(card,'Manager',163,326,294,17,'店长托管   ·   日薪 '+money(managerWage));
+        caption(card,'Work',163,354,298,14,'接替理货员，自动进货补架，扩店后持续托管',ink);
+        const issue=first.managed?'':first.hiringIssue('manager');
+        button(card,'ManagerAction',163,399,286,issue || (first.managed?'解除托管':'到人才市场聘店长 ›'),
+            ()=>{if(!issue)choose('manage');},issue?'disabled':first.managed?'quiet':'primary');
+        caption(card,'Branch',163,458,296,17,'开第二家店    最低拨款 '+money(branchFunding));
+        caption(card,'Cost',163,487,296,14,'含开店费、首批库存和 '+money(branchCash)+' 分店现金',ink);
+        caption(card,'Rule',163,518,300,14,'首店预留 '+money(first.fixedFees)+'   ·   每家门店占 1 个企业名额',ink);
+    }else{
+        const values=[...stores.map(s=>chainTotals(s)),chainTotals(...stores)];
+        const width=240/values.length;
+        const x=(i:number)=>73+width*(i+.5);
+        const rows:[string,keyof typeof values[0]][]=[
+            ['现金','cash'],['货值','inventory'],['成交','sold'],['漏单','missed'],['收入','revenue'],
+            ['进货','spending'],['毛利','gross'],['工资','wages'],['场地费','rent'],[closed?'利润':'预估利润','profit'],
+        ];
+        box(13,213,300,29,green);
+        caption(card,'Head',43,227,58,14,'今日',cream);
+        [...stores.map(s=>s.storeName),'合计'].forEach((name,i)=>
+            caption(card,'Store'+i,x(i),227,width,14,name+(stores[i]===current && !closed?' •':''),cream));
+        rows.forEach(([name,key],i)=>{
+            const y=255+i*23;
+            if(i%2===0 || key==='profit')box(13,y-11,300,23,key==='profit'?'#e0e8cb':'#f6e9c6');
+            caption(card,'Row'+i,43,y,56,13,name,ink);
+            values.forEach((v,j)=>{
+                const n=v[key];
+                caption(card,key+j,x(j),y,width-2,14,key==='sold'||key==='missed'?String(n):money(n),
+                    n<0 || (key==='missed'&&n>0)?orange:green);
+            });
         });
-    });
-    caption(card, 'Funds', 163, 410, 300, 14, first.branchPayment
-        ? '拨款 ' + money(first.branchPayment) + ' 含内部转款 ' + money(branchCash) + '，两店净投资 ' + money(values[2].investment)
-        : '两店投资支出 ' + money(values[2].investment) + '    已计场地费与工资', ink);
-    caption(card, 'Staff', 163, 441, 300, 15, '首店托管 ' + description(first) + '   /   分店' + (branch.wages ? '理货 ' : '手动 ') + description(branch));
-    if (closed) {
-        const sunday = day % 7 === 0;
-        caption(card, 'Hint', 163, 474, 300, 14, sunday ? '分别查看小票和周报订货，睡觉后收货' : '今日已结账，可分别查看两店小票', ink);
-        [first, branch].forEach((shop, i) => button(card, 'Receipt' + i, 86 + 154 * i, 521, 140,
-            (i ? '分店' : '首店') + (shop.delivery ? ' · 已订货' : '小票 ›'),
-            () => choose(shop === current ? 'receipt' : 'otherReceipt'), 'quiet'));
-        button(card, 'Next', 163, 591, 294, '返回家中', () => choose('next'));
-    } else {
-        caption(card, 'Active', 163, 477, 300, 16, '当前在' + (current.branch ? '分店' : '首店') + '  ·  两店同步开门和打烊', ink);
-        caption(card, 'Hint', 163, 511, 300, 14, current.admitted ? '切店会结清当前顾客，空架记漏单' : '请分别备货，营业时两店各自接待顾客', orange);
-        button(card, 'Back', 86, 583, 140, '返回', () => choose('back'), 'quiet');
-        button(card, 'Switch', 240, 583, 140, '切到' + (current.branch ? '首店' : '分店') + ' ›', () => choose('switch'));
+        caption(card,'Funds',163,495,301,14,'拨款 '+money(first.branchPayment)+'   净投资 '+money(values[stores.length].investment)+'   广告 '+money(values[stores.length].advertising),ink);
+        caption(card,'Staff',163,522,300,14,stores.map(s=>s.storeName+(s.managed?'托管':s.wages?'理货':'手动')).join('   /   '));
+        const step=300/stores.length;
+        stores.forEach((s,i)=>{
+            const here=s===current;
+            button(card,'Shop'+i,13+(i+.5)*step,568,step-7,closed?s.storeName+(s.delivery?'已订':'小票'):here?'在'+s.storeName:'去'+s.storeName+' ›',()=>{
+                if(closed)choose('receipt',i);
+                else if(!here)choose('switch',i);
+            },closed?'quiet':here?'disabled':'primary');
+        });
+        if(closed){
+            caption(card,'Hint',163,617,302,14,first.day%7===0?'分别查看各店小票和周报，睡觉后收货':'已全部结账，可分别查看各店小票',ink);
+            button(card,'Next',163,666,292,'返回家中',()=>choose('next'));
+            return modal;
+        }
     }
+    const reason=first.branchIssue();
+    if(stores.length===1)caption(card,'FundNote',163,560,296,14,company.next?'企业管理升到 '+(company.level+1)+' 级还差 '+(company.next-company.experience)+' 经验':'企业管理已满级',ink);
+    button(card,'Fund',163,617,292,reason || '开第 '+(stores.length+1)+' 家店   ·   选择面积 ›',
+        ()=>{if(!reason)choose('fund');},reason?'disabled':'accent');
+    button(card,'Back',63,666,93,'返回',()=>choose('back'),'quiet');
+    button(card,'School',163,666,93,'培训学校',()=>choose('school'),'quiet');
+    button(card,'Talent',263,666,93,'人才市场',()=>choose('talent'),'quiet');
     return modal;
 }

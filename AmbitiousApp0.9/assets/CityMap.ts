@@ -1,7 +1,9 @@
 import { Canvas, EventMouse, EventTouch, Mask, Node, resources, Sprite, SpriteFrame, sys, UITransform, Vec3 } from 'cc';
+import { agencyBuilding,showAdvertising,showPromotion } from './CityAdvertising';
+import { factoryBuilding,showFactories,showMaterials } from './CityFactory';
 import { schoolBuilding,showSchool } from './CitySchool';
 import { dealershipBuilding,showDealer } from './CityMotors';
-import { schoolPoint,dealerPoint,citySize, CityView, District, districtAt, districts, Listing, marketAt, mapCenter, Position, Supplier, suppliers, talentPoint, warehousePoint, homePoints } from './CityView';
+import { agencyPoint,schoolPoint,dealerPoint,citySize, CityView, District, districtAt, districts, Listing, marketAt, mapCenter, Position, Supplier, suppliers, talentPoint, warehousePoint, homePoints } from './CityView';
 import { homeBuilding, homeMarker, showHomes } from './CityHomes';
 import { showRoom } from './CityRoom';
 import { destinationsMenu,placeName } from './CityTravel';
@@ -12,7 +14,7 @@ import { supplyBuilding, supplyList, supplyMarker, supplierInfo } from './CitySu
 import { contracted } from './ShopSave';
 import { area, sizes } from './ShopLayout';
 import { dailyVisitors, isWeekend } from './ShopHours';
-import { Contract, homes, shops, skus, siteTerms } from './ShopState';
+import { adEffect,Contract, factorySites, homes, shops, skus, openingProfiles, starterSite, siteTerms } from './ShopState';
 import { button, caption, cream, green, ink, money, orange, paint, part, place } from './ShopUI';
 import { Facility, OpenShop, Store, destinations, storeAttraction, showListings, showRival, showVacancy, vacantBuilding } from './CityMarket';
 
@@ -20,7 +22,7 @@ const gold = '#ffcf71';
 const border = '#193c36';
 
 // The standalone City scene and Shop's in-game map share the same viewport and destinations.
-export const cityLaunch: { next?: { slot: number; fresh: boolean; branch: boolean; lease?: Listing; facility?: Facility } } = {};
+export const cityLaunch: { next?: { slot: number; fresh: boolean; store: import('./ShopState').StoreStop; lease?: Listing; facility?: Facility } } = {};
 
 function picture(parent: Node, name: string, x: number, y: number, w: number, h: number,
                  failed: () => void) {
@@ -36,15 +38,15 @@ function picture(parent: Node, name: string, x: number, y: number, w: number, h:
 }
 
 function marker(parent: Node, store: Store) {
-    if (store.suspended || store.rival || store.slot<0) {
+    if (store.suspended || store.rival || store.retired || store.slot<0) {
         const pin = part(parent,'MarketPin',0,0,40,26);
         const b = paint(pin);
-        const color = store.suspended ? '#66594f' : store.rival ? '#76425f' : '#205d82';
+        const color = store.pendingBy!==undefined?green:store.suspended || store.retired ? '#66594f' : store.rival ? '#76425f' : '#205d82';
         b(0,0,40,22,cream);
         b(1,1,38,20,color);
         b(15,22,10,2,cream);
         b(18,24,4,2,cream);
-        caption(pin,'Kind',20,11,36,13,store.suspended?'歇业':store.rival?'同行':'招租',cream);
+        caption(pin,'Kind',20,11,36,13,store.retired?'关店':store.pendingBy!==undefined?'待定':store.suspended?'歇业':store.rival?'同行':'招租',cream);
         return pin;
     }
     const pin = part(parent, 'ShopPin', 0, 0, 34, 36);
@@ -56,6 +58,10 @@ function marker(parent: Node, store: Store) {
     for (let i = 0; i < 3; i++) b(11+i*2, 27+i*2, 12-i*4, 2, cream);
     b(8, 10, 18, 13, fill); b(10, 14, 7, 6, cream); b(19, 14, 4, 9, cream);
     for (let i = 0; i < 5; i++) b(7+4*i, 7, 4, 6, i%2 ? gold : fill);
+    if(store.save?.third){
+        b(18,0,19,18,green);
+        caption(pin,'Number',27,9,18,13,'3',cream);
+    }
     return pin;
 }
 
@@ -123,14 +129,14 @@ function showDistrict(root: Node, initial: District, go: (district: District) =>
 function showStore(root: Node, store: Store, stores: Store[], open: OpenShop, canRestart: boolean, redraw: () => void) {
     const { slot, branch, save, lease } = store;
     const { title, catalog, color } = shops[slot];
-    const site = save?.site ?? { size: save?.layout?.size ?? slot, mode: 'rent' as const };
+    const site = save?.site ?? (save ? { size: save.layout?.size ?? slot, mode: 'rent' as const } : starterSite(slot));
     const rent = save?.legacyRent ? siteTerms({size: 0, mode:'rent'}).rent : siteTerms(site).rent;
     const day = save?.day ?? 1;
-    const pedestrians = lease
+    const pedestrians = store.acquired?store.acquired.pedestrians:lease
         ? lease.pedestrians
         : (branch ? [440,760,1180,1300] : [510,870,1160,1240])[slot];
     const market = marketAt(stores,store.point,slot);
-    const added = store.suspended ? stores.filter(s=>s.suspended && (s.lease?.id ?? s.slot)===(lease?.id ?? slot)).length
+    const added = store.suspended ? stores.filter(s=>s.suspended && districtAt(s.point)===market.zone && (s.lease?.id ?? s.slot)===(lease?.id ?? slot)).length
         : save ? 0 : 1;
     const share = store.lockedShare ?? market.share(added);
     const visitors = dailyVisitors(isWeekend(day),storeAttraction(store),share);
@@ -144,7 +150,7 @@ function showStore(root: Node, store: Store, stores: Store[], open: OpenShop, ca
     const b = paint(panel);
     b(4,6,316,408,'#162e2b80'); b(0,0,316,408,border); b(3,3,310,402,cream);
     b(3,3,310,56,color);
-    caption(panel,'Name',158,30,298,21,(lease ? lease.name+' · ' : '小满') + title + (branch ? ' · 分店' : ''),cream);
+    caption(panel,'Name',158,30,298,21,(store.acquired?store.acquired.name+' · ':(lease ? lease.name+' · ' : '小满') + title) + (save?.third?' · 三店':branch ? ' · 分店' : ''),cream);
     caption(panel,'Status',158,81,292,15,districtAt(store.point).name + ' · ' + sizes[site.size].name + '店面 · ' +
         (save ? '第 ' + day + ' 天' : '新店') + (save?.managed ? '   ·   店长托管' : ''),ink);
     b(13,102,290,72,'#efe5c5');
@@ -157,11 +163,19 @@ function showStore(root: Node, store: Store, stores: Store[], open: OpenShop, ca
     const when = store.suspended ? '复业预计' : store.lockedShare !== undefined ? '今日排期' : '预计进店';
     caption(panel,'Forecast',158,199,290,17,when+' '+visitors+' 人  ·  '+(lost?'分流 −'+lost+' 人':'无分流'),lost?orange:green);
     caption(panel,'Market',158,228,296,14,'同区'+title+' '+(market.count+added)+' 家（含本店） · 同行 '+market.rivals+' 家',ink);
-    caption(panel,'Demand',158,254,296,13,store.lockedShare !== undefined ? '今日客流已固定，商圈变化次日生效'
+    caption(panel,'Demand',158,254,296,13,!save && openingProfiles[slot].units ? '开店每款 '+openingProfiles[slot].units+' 件 · 售后记得进货'
+        : store.lockedShare !== undefined ? '今日客流已固定，商圈变化次日生效'
         : '商圈基础需求 '+market.demand+' 人 / 工作日',ink);
-    caption(panel,'Products',158,282,294,15,skus.map(k=>catalog[k].name).join(' · '),ink);
+    const ad=adEffect(save?.campaigns,day);
+    const pending=save?.campaigns?.some(c=>c.start>day);
+    const status=pending?'已预约':ad.active?'投放中':'已结束';
+    const promo=save?.promotions?.find(p=>p.start+p.days>day);
+    const promoText=promo?(promo.start>day?'明日':'')+catalog[promo.sku].name+' '+promo.discount+'折':'';
+    const adText=pending || ad.awareness?'广告'+status+' · 知名度 '+ad.awareness+(promo?'':' · 客流 +'+ad.bonus+'%'):'';
+    caption(panel,'Products',158,282,294,14,[promoText,adText].filter(Boolean).join(' · ') ||
+        skus.map(k=>catalog[k].name).join(' · '),ink);
     button(panel,'Back',78,326,124,'返回地图',close,'quiet');
-    button(panel,'Enter',222,326,144,store.suspended?'复业并进店':save?'继续经营':'进入商店',()=>open(slot,!save,branch,lease),'accent');
+    button(panel,'Enter',222,326,144,store.suspended?'复业并进店':save?'继续经营':'进入商店',()=>open(slot,!save,save?.third?'third':branch?'branch':'first',lease),'accent');
     const canSuspend = canRestart && store.suspend && !store.suspended;
     const reset = save && canRestart && !branch && !lease;
     function confirmation(name: string) {
@@ -223,29 +237,49 @@ export function cityMap(root: Node, open: OpenShop, back: () => void, manage?: (
     const viewport = part(root,'CityViewport',180,390,360,780);
     viewport.addComponent(Mask);
     const camera = new CityView();
-    const hint = caption(root,'MapGuide',104,57,202,13,'蓝色招租 · 紫色同行 · 绿色自营',cream);
+    const hint = caption(root,'MapGuide',72,57,140,13,'蓝招租 · 紫同行 · 绿自营',cream);
     if(storage){
         const refreshMode=()=>{
             hint.string=clockText(storage.time)+'  ·  '+placeName(storage.first.location)+(storage.first.driving?'   |   自驾 ›':'   |   打车 ›');
         };
         const changed=storage.changed;
-        storage={...storage,changed:()=>{changed();storage.time=Math.max(storage.time,storage.first.arrival);refreshMode();}};
+        storage={...storage,changed:(market=false)=>{changed(market);storage.branch=storage.first.stores[1];storage.time=Math.max(storage.time,storage.first.arrival);refreshMode();}};
         refreshMode();
-        const rides=part(root,'Travel',104,57,200,30);
+        const rides=part(root,'Travel',72,57,140,30);
         rides.on(Node.EventType.TOUCH_END,()=>destinationsMenu(root,storage.first,!!storage.branch,storage.time,storage.travel));
     }
     const failure = () => { if (hint.isValid) hint.string = '地图加载失败，请返回后重试'; };
     const world = picture(viewport,'SmallCity',180,390,citySize,citySize,failure);
     const stores = destinations();
+    if(stores.some(s=>s.point.y < -900)){
+        camera.northMargin=108;
+        paint(part(viewport,'NorthPark',180,54,360,108))(0,0,360,108,'#6b9365');
+        world.setSiblingIndex(1);
+    }
+    if(storage?.first.location==='third' && !visit){
+        const current=stores.find(s=>s.save?.third && (s.lease?.id??s.slot)===storage.saveId);
+        if(current){
+            camera.zoom=.68;
+            camera.move(-current.point.x*camera.zoom,-current.point.y*camera.zoom);
+        }
+    }
     const pins = stores.map(store=>{
         const {slot,point,branch,lease,rival}=store;
         const x=citySize/2+point.x, y=citySize/2+point.y;
-        if (branch || lease || rival) picture(world,'CityLot',x,y,186,148,failure);
+        if (branch || lease || rival || store.retired) picture(world,'CityLot',x,y,186,148,failure);
         if (slot<0) vacantBuilding(world,x,y);
         else picture(world,'CityShop'+slot,x,y,160,128,failure);
         return marker(viewport,store);
     });
-    const lots = [...stores, ...suppliers, {point:warehousePoint},{point:schoolPoint},{point:dealerPoint},{point:talentPoint},...homePoints.map(point=>({point}))];
+    const factoryPins=factorySites.map(({point},i)=>{
+        const x=citySize/2+point.x,y=citySize/2+point.y;
+        picture(world,'CityLot',x,y,186,148,failure);
+        return factoryBuilding(world,viewport,x,y,i);
+    });
+    const ax=citySize/2+agencyPoint.x,ay=citySize/2+agencyPoint.y;
+    picture(world,'CityLot',ax,ay,186,148,failure);
+    const agencyPin=agencyBuilding(world,viewport,ax,ay);
+    const lots = [...stores, ...suppliers,...factorySites,{point:agencyPoint}, {point:warehousePoint},{point:schoolPoint},{point:dealerPoint},{point:talentPoint},...homePoints.map(point=>({point}))];
     const residences=homePoints.map((point,i)=>{
         const x=citySize/2+point.x,y=citySize/2+point.y;
         picture(world,'CityLot',x,y,186,148,failure);
@@ -301,11 +335,11 @@ export function cityMap(root: Node, open: OpenShop, back: () => void, manage?: (
     const b=paint(hud);
     b(0,0,360,77,border); b(0,0,360,72,green); b(0,72,360,3,gold);
     b(0,709,360,71,border); b(0,711,360,69,cream); b(0,711,360,3,gold);
-    caption(hud,'Title',143,27,112,23,'小满市',cream);
-    b(80,26,19,2,gold); b(187,26,19,2,gold);
+    caption(hud,'Title',119,27,76,21,'小满市',cream);
+
     hint.node.setSiblingIndex(root.children.length-1);
     if(storage)root.getChildByName('Travel').setSiblingIndex(root.children.length-1);
-    const zoom = caption(hud,'Zoom',317,57,66,13,'',gold);
+    const zoom=caption(hud,'Zoom',181,27,43,12,'',gold);
     const draw = () => {
         const z = camera.zoom;
         world.setScale(z,z,1);
@@ -319,6 +353,14 @@ export function cityMap(root: Node, open: OpenShop, back: () => void, manage?: (
             mark.active=storage?.first.homeIndex===i;
             place(pin,p.x,p.y-56*z-11);
         });
+        const owned=storage?.first.factories;
+        factoryPins.forEach(({pin,refresh},i)=>{
+            const p=camera.screen(factorySites[i].point);
+            place(pin,p.x,p.y-56*z-11);
+            refresh(!!owned?.some(f=>f.site===i));
+        });
+        const agency=camera.screen(agencyPoint);
+        place(agencyPin,agency.x,agency.y-56*z-11);
         const school=camera.screen(schoolPoint);
         place(schoolPin,school.x,school.y-56*z-11);
         const dealer=camera.screen(dealerPoint);
@@ -362,16 +404,38 @@ export function cityMap(root: Node, open: OpenShop, back: () => void, manage?: (
         }
         draw();
     },i=>chooseFacilityShop(root,stores,open,{home:i}));
-    const findHome=button(hud,'Homes',242,58,72,'找房',()=>housing(),'quiet');
-    findHome.setScale(.86,.62,1);
-    findHome.getChildByName('Title').setScale(1.05,1.34,1);
+    const advertise=()=>{
+        camera.zoom=.85;
+        camera.move(-agencyPoint.x*camera.zoom,-agencyPoint.y*camera.zoom);
+        draw();
+        if(!storage)return chooseFacilityShop(root,stores,open,{ads:true});
+        showAdvertising(root,storage,stores);
+    };
+    const promote=()=>storage?showPromotion(root,storage,stores):chooseFacilityShop(root,stores,open,{ads:true,promo:true});
+    function shortcut(name:string,x:number,title:string,action:()=>void,accent=false){
+        const node=button(hud,name,x,58,59,title,action,accent?'accent':'quiet');
+        node.setScale(.86,.62,1);
+        node.getChildByName('Title').setScale(1.05,1.34,1);
+    }
+    shortcut('Advertise',166,'广告',advertise,true);
+    shortcut('Promote',220,'促销',promote,true);
+    shortcut('Homes',274,'找房',()=>housing());
+    const factories=(index?:number)=>showFactories(root,storage,index,i=>{
+        camera.focusFactory(factorySites[i].point);
+        draw();
+    },i=>chooseFacilityShop(root,stores,open,{factory:i}));
+    shortcut('FactoriesButton',328,'厂房',()=>factories());
     const locateSupplier = (s:Supplier)=>{
         camera.zoom=.82;
         camera.move(-s.point.x*camera.zoom,-s.point.y*camera.zoom-210);
         draw();
         const remote=visit && storage?.first.closed;
         supplierInfo(root,s,visit?back:undefined, !storage?()=>chooseFacilityShop(root,stores,open,s.id):
-            remote || storage.first.location===s.id?undefined:()=>storage.travel(s.id),remote && !storage.first.hasPlaced('phone'),storage?.first);
+            remote || storage.first.location===s.id?undefined:()=>storage.travel(s.id),remote && !storage.first.hasPlaced('phone'),storage?.first,
+            visit?undefined:()=>{
+                if(!storage?.first.factories.length)return factories();
+                showMaterials(root,storage,undefined,()=>locateSupplier(s));
+            });
     };
     button(hud,'Sources',242,28,66,'货源',()=>supplyList(root,locateSupplier,'map',storage?.first),'accent').setScale(.94,.78,1);
     const inspect = (d: District) => showDistrict(root,d,selected=>{camera.focus(selected);draw();});
@@ -384,7 +448,16 @@ export function cityMap(root: Node, open: OpenShop, back: () => void, manage?: (
     if (manage) button(hud,'Manage',251,746,66,storage?.waitForClose?'等打烊':'管理',storage?.waitForClose??manage);
     if (resume) button(hud,'Resume',321,746,64,'回店',resume,'accent');
     const details = (store:Store) => {
-        if (store.rival) showRival(root,store);
+        if (store.rival || store.retired) showRival(root,store,stores,open,storage,()=>{
+            const i=stores.findIndex(s=>s.point.x===store.point.x && s.point.y===store.point.y);
+            const updated=destinations().find(s=>s.point.x===store.point.x && s.point.y===store.point.y);
+            if(!updated || i<0)return;
+            stores[i]=updated;
+            pins[i].destroy();
+            pins[i]=marker(viewport,updated);
+            pins[i].setSiblingIndex(touch.getSiblingIndex());
+            draw();
+        });
         else if (store.slot<0) showVacancy(root,store.lease,stores,open);
         else showStore(root,store,stores,open,!manage,()=>{
             stores.forEach((s,i)=>{
@@ -411,7 +484,16 @@ export function cityMap(root: Node, open: OpenShop, back: () => void, manage?: (
     draw();
     if(storage?.focus) {
         const f=storage.focus;
-        if(typeof f==='object' && 'home' in f)housing(f.home);
+        if(typeof f==='object' && 'ads' in f){if(f.promo)promote();else advertise();}
+        else if(typeof f==='object' && 'rival' in f){
+            const selected=stores.find(s=>s.rival?.name===f.rival);
+            if(selected){
+                camera.zoom=.75;
+                camera.move(-selected.point.x*camera.zoom,-selected.point.y*camera.zoom);
+                draw();details(selected);
+            }
+        }else if(typeof f==='object' && 'factory' in f)factories(f.factory);
+        else if(typeof f==='object' && 'home' in f)housing(f.home);
         else if(f==='school')showSchool(root,storage);
         else if(f==='dealer' || f==='trucks')showDealer(root,storage,undefined,f==='trucks');
         else if(f==='warehouse')showWarehouse(root,storage);
@@ -429,7 +511,7 @@ export function cityMap(root: Node, open: OpenShop, back: () => void, manage?: (
         const v=ui.convertToNodeSpaceAR(w);
         return {x:180+v.x/3,y:390-v.y/3};
     }
-    const panelOpen = () => ['ShopInfo','DistrictInfo','Leases','Rival','Vacancy','Suppliers','SupplyInfo','Warehouse','Fleet','Talent','Homes','Room','Destinations','Dealer','Garage']
+    const panelOpen = () => ['Promotion','Advertising','Materials','Factories','ShopInfo','DistrictInfo','Leases','Rival','Vacancy','Suppliers','SupplyInfo','Warehouse','Fleet','Talent','Homes','Room','Destinations','Dealer','Garage']
         .some(name=>root.getChildByName(name)?.active);
     touch.on(Node.EventType.MOUSE_WHEEL,(event:EventMouse)=>{
         const p=local(event);
@@ -469,6 +551,12 @@ export function cityMap(root: Node, open: OpenShop, back: () => void, manage?: (
         if (!points.delete(event.getID()) || dragging || points.size) return;
         const p=local(event);
         if (dist(origin,p)>=5 || panelOpen()) return;
+        if(camera.hitsHome(p,agencyPoint,false))return advertise();
+        const factory=factorySites.findIndex(f=>{
+            const center=camera.screen(f.point);
+            return camera.hits(p,f.point) || (Math.abs(p.x-center.x)<=37 && Math.abs(p.y-center.y+56*camera.zoom+11)<=13);
+        });
+        if(factory>=0)return factories(factory);
         const residence=homePoints.findIndex((h,i)=>camera.hitsHome(p,h,storage?.first.homeIndex===i));
         if(residence>=0)return housing(residence);
         if (camera.hits(p,schoolPoint)) {
